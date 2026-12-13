@@ -1,6 +1,6 @@
 import { db, getSetting, setSetting } from '../db';
-import { h, toast, confirmDialog, fmtDate, isoDate } from '../ui';
-import { importBackup, backupButton, lastBackupAt, markBackedUp } from '../backup';
+import { h, toast, confirmDialog, fmtDate, isoDate, modal } from '../ui';
+import { readBackup, replaceWithBackup, mergeBackup, backupButton, lastBackupAt, markBackedUp, type BackupData } from '../backup';
 import { findPlace, type Place } from '../weather';
 
 export async function settingsView(root: HTMLElement) {
@@ -18,15 +18,35 @@ export async function settingsView(root: HTMLElement) {
       const f = importInput.files?.[0];
       importInput.value = '';
       if (!f) return;
-      const ok = await confirmDialog('Backup wiederherstellen?', 'Alle aktuellen Teile, Outfits, Pläne und Reisen werden durch den Inhalt des Backups ersetzt.', 'Wiederherstellen');
-      if (!ok) return;
+      let data: BackupData;
       try {
-        const r = await importBackup(f);
-        markBackedUp(); // the data now matches a backup file
-        toast(`Backup wiederhergestellt: ${r.items} Teile, ${r.outfits} Outfits`);
-        location.hash = '#/schrank';
+        data = await readBackup(f);
       } catch (e) {
         toast((e as Error).message || 'Das Backup konnte nicht gelesen werden.', 'error');
+        return;
+      }
+      const hasData = (await db.items.count()) + (await db.outfits.count()) + (await db.trips.count()) > 0;
+      const choice = hasData ? await askRestoreMode(data) : 'replace';
+      if (!choice) return;
+      try {
+        if (choice === 'replace') {
+          const r = await replaceWithBackup(data);
+          markBackedUp(); // the data now matches a backup file
+          toast(`Backup wiederhergestellt: ${r.items} Teile, ${r.outfits} Outfits`);
+        } else {
+          const r = await mergeBackup(data);
+          const parts = [
+            r.items && `${r.items} ${r.items === 1 ? 'Teil' : 'Teile'}`,
+            r.outfits && `${r.outfits} ${r.outfits === 1 ? 'Outfit' : 'Outfits'}`,
+            r.plans && `${r.plans} ${r.plans === 1 ? 'geplanter Tag' : 'geplante Tage'}`,
+            r.trips && `${r.trips} ${r.trips === 1 ? 'Reise' : 'Reisen'}`,
+          ].filter(Boolean);
+          toast(parts.length ? `Hinzugefügt: ${parts.join(', ')}` : 'Nichts Neues: Alles aus dem Backup war schon da.');
+        }
+        location.hash = '#/schrank';
+      } catch (e) {
+        console.error(e);
+        toast('Das Backup konnte nicht eingespielt werden. Deine Daten sind unverändert.', 'error');
       }
     },
   });
@@ -60,7 +80,7 @@ export async function settingsView(root: HTMLElement) {
       h('p', { class: 'muted' }, persisted ? 'Der Browser hat zugesagt, die Daten nicht automatisch zu löschen.' : 'Der Browser hat noch nicht zugesagt, die Daten dauerhaft zu behalten. Ein Backup ist deshalb besonders sinnvoll.'),
       h('div', { class: 'row' },
         backupButton(),
-        h('button', { class: 'btn', onclick: () => importInput.click() }, 'Backup wiederherstellen'),
+        h('button', { class: 'btn', onclick: () => importInput.click() }, 'Backup einspielen'),
         importInput,
       ),
     ),
@@ -77,3 +97,30 @@ export async function settingsView(root: HTMLElement) {
   );
 }
 
+
+/** Ask how to restore: add what's missing, or replace everything. */
+function askRestoreMode(data: BackupData): Promise<'merge' | 'replace' | null> {
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const from = data.exportedAt ? ` vom ${new Date(data.exportedAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
+  let choice: 'merge' | 'replace' | null = null;
+  return new Promise((resolve) => {
+    const close = modal(
+      h('div', { class: 'confirm restore' },
+        h('h2', null, 'Backup einspielen'),
+        h('p', null, `Das Backup${from} enthält ${n(data.items.length, 'Teil', 'Teile')}, ${n(data.outfits.length, 'Outfit', 'Outfits')} und ${n(data.trips.length, 'Reise', 'Reisen')}.`),
+        h('div', { class: 'restore-options' },
+          h('button', { class: 'restore-option restore-option-primary', autofocus: true, onclick: () => { choice = 'merge'; close(); } },
+            h('strong', null, 'Zusammenführen'),
+            h('span', null, 'Fügt hinzu, was hier noch fehlt. Alles, was schon da ist, bleibt unverändert. Doppelte Einträge entstehen nicht.')),
+          h('button', { class: 'restore-option', onclick: async () => {
+            const ok = await confirmDialog('Wirklich alles ersetzen?', 'Alle aktuellen Teile, Outfits, Pläne und Reisen werden gelöscht und durch das Backup ersetzt.', 'Alles ersetzen');
+            if (ok) { choice = 'replace'; close(); }
+          } },
+            h('strong', null, 'Alles ersetzen'),
+            h('span', null, 'Löscht alles, was gerade in der App ist, und stellt genau den Stand des Backups her.')),
+        ),
+      ),
+      { onClose: () => resolve(choice) },
+    );
+  });
+}

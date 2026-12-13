@@ -1,5 +1,5 @@
 import { zip, unzip, strToU8, strFromU8, type Zippable } from 'fflate';
-import { db, KEY_CHANGE, KEY_FIRST } from './db';
+import { db, KEY_CHANGE, KEY_FIRST, legacyUid, type Item, type Outfit, type Plan, type Trip, type Setting } from './db';
 import { h, toast, today, isTouch } from './ui';
 
 const TABLES = ['items', 'outfits', 'plans', 'trips', 'settings'] as const;
@@ -30,9 +30,24 @@ export async function exportBackup(): Promise<Blob> {
   return new Blob([bytes as BlobPart], { type: 'application/zip' });
 }
 
-export async function importBackup(file: Blob) {
+export interface BackupData {
+  exportedAt?: string;
+  items: Item[];
+  outfits: Outfit[];
+  plans: Plan[];
+  trips: Trip[];
+  settings: Setting[];
+}
+
+/** Unpack and check a backup file. Records get their stable uid (older backups had none). */
+export async function readBackup(file: Blob): Promise<BackupData> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const files = await new Promise<Record<string, Uint8Array>>((res, rej) => unzip(bytes, (err, out) => (err ? rej(err) : res(out))));
+  let files: Record<string, Uint8Array>;
+  try {
+    files = await new Promise((res, rej) => unzip(bytes, (err, out) => (err ? rej(err) : res(out))));
+  } catch {
+    throw new Error('Diese Datei ist kein Outfittery-Backup. Wähle die ZIP-Datei, nicht den entpackten Ordner.');
+  }
   if (!files['daten.json']) throw new Error('Diese Datei ist kein Outfittery-Backup.');
   const parsed = JSON.parse(strFromU8(files['daten.json']));
   if (parsed.app !== 'outfittery') throw new Error('Diese Datei ist kein Outfittery-Backup.');
@@ -50,14 +65,87 @@ export async function importBackup(file: Blob) {
     }
     return v;
   };
+  const rows = <T,>(t: string) => ((parsed.data?.[t] ?? []) as unknown[]).map(revive) as T[];
+  const data: BackupData = {
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : undefined,
+    items: rows<Item>('items'),
+    outfits: rows<Outfit>('outfits'),
+    plans: rows<Plan>('plans'),
+    trips: rows<Trip>('trips'),
+    settings: rows<Setting>('settings'),
+  };
+  for (const t of ['items', 'outfits', 'trips'] as const) {
+    for (const r of data[t] as { uid?: string }[]) if (!r.uid) r.uid = legacyUid(t, r);
+  }
+  return data;
+}
+
+/** Replace everything in the app with the backup. */
+export async function replaceWithBackup(data: BackupData) {
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear();
-      const rows = (parsed.data[t] ?? []).map(revive);
-      if (rows.length) await db.table(t).bulkPut(rows);
+      if (data[t].length) await db.table(t).bulkPut(data[t]);
     }
   });
-  return { items: parsed.data.items?.length ?? 0, outfits: parsed.data.outfits?.length ?? 0 };
+  return { items: data.items.length, outfits: data.outfits.length };
+}
+
+/**
+ * Add what is missing from the backup; keep everything that is already here unchanged.
+ * Records are matched by uid; a planned day already taken here keeps its outfit.
+ */
+export async function mergeBackup(data: BackupData) {
+  const added = { items: 0, outfits: 0, plans: 0, trips: 0 };
+  await db.transaction('rw', [db.items, db.outfits, db.plans, db.trips], async () => {
+    // Items: backup id -> id here
+    const itemId = new Map<number, number>();
+    for (const it of data.items) {
+      const existing = await db.items.where('uid').equals(it.uid!).first();
+      if (existing) { itemId.set(it.id!, existing.id!); continue; }
+      const { id: oldId, ...rest } = it;
+      itemId.set(oldId!, await db.items.add(rest));
+      added.items++;
+    }
+    const mapItems = (ids: number[]) => ids.map((i) => itemId.get(i)).filter((x): x is number => x !== undefined);
+
+    // Outfits, with their pieces pointing to the ids here
+    const outfitId = new Map<number, number>();
+    for (const o of data.outfits) {
+      const existing = await db.outfits.where('uid').equals(o.uid!).first();
+      if (existing) { outfitId.set(o.id!, existing.id!); continue; }
+      const { id: oldId, ...rest } = o;
+      const canvas = rest.canvas && {
+        ...rest.canvas,
+        nodes: rest.canvas.nodes
+          .filter((n) => itemId.has(n.itemId))
+          .map((n) => ({ ...n, itemId: itemId.get(n.itemId)! })),
+      };
+      outfitId.set(oldId!, await db.outfits.add({ ...rest, canvas, itemIds: mapItems(rest.itemIds) }));
+      added.outfits++;
+    }
+
+    // Planned days: only days that are still free here
+    for (const p of data.plans) {
+      const oid = outfitId.get(p.outfitId);
+      if (oid === undefined || (await db.plans.get(p.date))) continue;
+      await db.plans.add({ ...p, outfitId: oid });
+      added.plans++;
+    }
+
+    // Trips
+    for (const t of data.trips) {
+      if (await db.trips.where('uid').equals(t.uid!).first()) continue;
+      const { id: _old, ...rest } = t;
+      await db.trips.add({
+        ...rest,
+        days: rest.days.map((d) => (d.outfitId !== undefined && outfitId.has(d.outfitId) ? { date: d.date, outfitId: outfitId.get(d.outfitId) } : { date: d.date })),
+        packed: mapItems(rest.packed),
+      });
+      added.trips++;
+    }
+  });
+  return added;
 }
 
 export function download(blob: Blob, name: string) {

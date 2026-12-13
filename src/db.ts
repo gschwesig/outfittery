@@ -17,6 +17,7 @@ export const categoryLabel = (c: string) => CATEGORIES.find((x) => x.id === c)?.
 
 export interface Item {
   id?: number;
+  uid?: string; // stable across devices and backups
   image: Blob;
   original?: Blob;
   category: Category;
@@ -49,6 +50,7 @@ export interface OutfitCanvas {
 
 export interface Outfit {
   id?: number;
+  uid?: string;
   type: 'collage' | 'photo';
   name: string;
   tags: string[];
@@ -73,6 +75,7 @@ export interface TripDay {
 
 export interface Trip {
   id?: number;
+  uid?: string;
   name: string;
   start: string;
   end: string;
@@ -106,10 +109,39 @@ class OutfitteryDB extends Dexie {
     this.version(2).stores({
       outfits: '++id, type, createdAt, updatedAt, *itemIds',
     });
+    // v3: stable ids, so a backup can be merged without duplicates
+    this.version(3)
+      .stores({
+        items: '++id, category, createdAt, uid',
+        outfits: '++id, type, createdAt, updatedAt, *itemIds, uid',
+        trips: '++id, start, uid',
+      })
+      .upgrade(async (tx) => {
+        for (const t of ['items', 'outfits', 'trips'] as const) {
+          await tx.table(t).toCollection().modify((r: any) => { if (!r.uid) r.uid = legacyUid(t, r); });
+        }
+      });
   }
 }
 
+/**
+ * Stable id for records made before uids existed. Derived from the record itself,
+ * so the same record in an old backup gets the same uid and is recognised when merging.
+ */
+export function legacyUid(table: 'items' | 'outfits' | 'trips', r: any): string {
+  // createdAt can repeat within one multi-upload, so the record number is part of it
+  if (table === 'trips') return `trip-${r.id}-${r.start}-${r.end}`;
+  return `${table === 'items' ? 'item' : 'outfit'}-${r.id}-${r.createdAt}`;
+}
+
+const newUid = () =>
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 export const db = new OutfitteryDB();
+
+for (const table of [db.items, db.outfits, db.trips] as Table<any, any>[]) {
+  table.hook('creating', (_key, obj) => { if (!obj.uid) obj.uid = newUid(); });
+}
 
 // Remember when the user's data last changed, for the backup reminder.
 export const KEY_CHANGE = 'outfittery.lastChange';

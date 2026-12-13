@@ -614,3 +614,14 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; }
   .reminder-actions { width: 100%; }
   .reminder-actions .btn-primary { flex: 1; }
 }
+
+/* ---------- Restore choice ---------- */
+.restore-options { display: grid; gap: 10px; margin-top: 18px; }
+.restore-option {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+  padding: 16px 18px; border-radius: var(--r-lg); border: 1px solid var(--line); background: #fff;
+}
+.restore-option strong { font-size: 17px; }
+.restore-option span { font-size: 14px; color: var(--ink-2); }
+.restore-option:hover { border-color: var(--ink); }
+.restore-option-primary { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
