@@ -3,8 +3,8 @@
 Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten bleiben lokal in deinem Browser.
 
 ## Funktionen
-- **Einführung:** Beim ersten Start einer leeren App erklärt eine kurze Tour in fünf Schritten Schrank, Outfits, die Installation als App und das Backup. Über *Einstellungen → Einführung ansehen* lässt sie sich jederzeit wieder öffnen.
-- **Neuigkeiten:** Nach einem größeren Update zeigt die App einmal, was neu ist. Alle Änderungen stehen unter *Einstellungen → Neuigkeiten*, dort auch die Versionsnummer.
+- **Einführung:** Beim ersten Start einer leeren App führt eine Tour durch die App: Sie hebt die echten Knöpfe und Menüpunkte hervor und erklärt sie direkt daneben (Schrank, Outfits, Dress Me, Planer, Reisen, Statistik, Installation als App, Backup). Über *Einstellungen → Einführung ansehen* lässt sie sich jederzeit wieder öffnen.
+- **Neuigkeiten:** Nach einem größeren Update zeigt die App einmal, was neu ist, und führt dabei zu der Stelle, an der das Neue zu finden ist. Alle Änderungen stehen unter *Einstellungen → Neuigkeiten*, dort auch die Versionsnummer.
 - **Schrank:** Kleidung, Schuhe und Accessoires hochladen (mehrere auf einmal, auch per Drag & Drop aus Fotos). Der Hintergrund wird automatisch im Browser entfernt; bereits ausgeschnittene Sticker (PNG mit Transparenz) bleiben unverändert.
 - **Outfits:** Collagen frei zusammenstellen (verschieben, skalieren, drehen, spiegeln, Ebenen, Hilfslinien) oder ein Foto von dir im Outfit hochladen und die getragenen Teile verknüpfen.
 - **Dress Me:** Reihen mit Oben, Unten und Schuhen mischen; mit der Pinnadel fixierst du eine Reihe. Leertaste mischt neu.
@@ -31,7 +31,7 @@ Die App folgt [Semantic Versioning](https://semver.org/lang/de/). Die Versionsnu
 | Patch | 1.3.1 | Fehlerbehebungen, Feinschliff | nein, nur in den Einstellungen |
 
 Neue Version veröffentlichen:
-1. Oben in `src/changelog.ts` einen Eintrag anlegen (Texte für Nutzerinnen und Nutzer, nicht technisch).
+1. Oben in `src/changelog.ts` einen Eintrag anlegen (Texte für Nutzerinnen und Nutzer, nicht technisch). Gibt es für eine Änderung eine Stelle in der App, `route` und `target` angeben, dann zeigen die Neuigkeiten direkt dorthin. Neue Elemente bekommen dafür ein `data-tour`-Attribut.
 2. `version` in `package.json` gleich setzen, `npm run build` prüft das.
 3. Committen, mit `git tag vX.Y.Z` markieren, dann `git push --follow-tags`. Jeder Push auf `main` geht sofort live.
 

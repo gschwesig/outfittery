@@ -5,25 +5,50 @@
  * - MAJOR (2.0.0): something works fundamentally differently, e.g. a backup format older versions can't read.
  * - MINOR (1.4.0): new features. Set `announce: true` so users see the news once after the update.
  * - PATCH (1.3.1): fixes and small polish. Leave `announce` off; it only shows up in Settings → Neuigkeiten.
+ *
+ * A change can say where it lives in the app (`route` + `target`, a CSS selector). After the update the news then
+ * open that page and point at the element. Put a `data-tour="…"` attribute on new elements to give them a stable target.
  */
+export interface Change {
+  text: string;
+  route?: string;
+  target?: string | string[];
+}
+
 export interface Release {
   version: string;
   date: string; // YYYY-MM-DD
   title: string;
-  changes: string[];
+  changes: (string | Change)[];
   announce?: boolean;
 }
 
+export const changeText = (c: string | Change) => (typeof c === 'string' ? c : c.text);
+
+const INTRO = { route: '#/einstellungen', target: '[data-tour="intro"]' };
+const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
+
 export const RELEASES: Release[] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-13',
+    title: 'Die Einführung zeigt dir den Weg',
+    announce: true,
+    changes: [
+      'Die Einführung zeigt jetzt direkt in der App, wo du was findest, statt es nur zu beschreiben.',
+      'Auch die Neuigkeiten nach einem Update führen dich dorthin, wo das Neue zu finden ist – so wie jetzt.',
+      { text: 'Hier startest du die Einführung jederzeit neu.', ...INTRO },
+    ],
+  },
   {
     version: '1.3.0',
     date: '2026-12-13',
     title: 'Einführung und Neuigkeiten',
     announce: true,
     changes: [
-      'Beim ersten Start erklärt eine kurze Einführung, wie Outfittery funktioniert. Du findest sie jederzeit in den Einstellungen.',
-      'Nach größeren Updates zeigt dir die App einmal, was neu ist – so wie jetzt.',
-      'In den Einstellungen siehst du die Versionsnummer und alle bisherigen Änderungen.',
+      { text: 'Beim ersten Start erklärt eine kurze Einführung, wie Outfittery funktioniert. Du findest sie jederzeit hier in den Einstellungen.', ...INTRO },
+      'Nach größeren Updates zeigt dir die App einmal, was neu ist.',
+      { text: 'Hier siehst du die Versionsnummer und unter „Neuigkeiten“ alle bisherigen Änderungen.', ...ABOUT },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { db } from './db';
-import { h, svg, icons, fill, modal, isIOS } from './ui';
+import { h, svg, isIOS, isTouch } from './ui';
+import { runTour, type TourStep } from './tour';
 
 const KEY_SEEN = 'outfittery.onboarded';
 
@@ -7,129 +8,114 @@ const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const isSafari = () => /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
 
-interface Step {
-  title: string;
-  body: () => (HTMLElement | string)[];
-}
+/** "Tippe" on phones, "Klicke" with a mouse. */
+const tap = () => (isTouch() ? 'Tippe' : 'Klicke');
+const nav = (id: string) => `.nav-link[href="#/${id}"]`;
+const p = (text: string, cls?: string) => h('p', cls ? { class: cls } : null, text);
+const shareIcon = () => h('span', { class: 'tour-glyph', 'aria-label': 'Teilen-Symbol' },
+  svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/>'));
 
-const feature = (icon: string, title: string, text: string) =>
-  h('li', { class: 'onb-feature' }, svg(icon), h('div', null, h('strong', null, title), h('span', null, text)));
-
-function installHint(): (HTMLElement | string)[] {
+function installStep(): TourStep {
   if (isIOS()) {
-    return [
-      h('p', null, 'Leg Outfittery auf deinen Home-Bildschirm. Dann startet sie wie eine richtige App, im Vollbild und auch offline.'),
-      h('ol', { class: 'onb-steps' },
-        h('li', null, 'Tippe in Safari unten auf das Teilen-Symbol.'),
-        h('li', null, 'Wähle „Zum Home-Bildschirm“.'),
-        h('li', null, 'Öffne Outfittery ab jetzt über das neue Symbol.'),
-      ),
-      h('p', { class: 'muted' }, 'Wichtig: Die App auf dem Home-Bildschirm hat ihre eigenen Daten. Fang am besten gleich dort an.'),
-    ];
+    return {
+      title: 'Auf den Home-Bildschirm legen',
+      body: () => [
+        h('p', null, 'Tippe in Safari auf das Teilen-Symbol ', shareIcon(), ' – je nach Ansicht unten in der Leiste oder im Menü „•••“. Dann wähle „Zum Home-Bildschirm“.'),
+        p('Ab dann startet Outfittery wie eine richtige App, im Vollbild und auch offline.'),
+        p('Die App auf dem Home-Bildschirm hat ihre eigenen Daten. Fang am besten gleich dort an.', 'muted'),
+      ],
+    };
   }
   if (isSafari()) {
-    return [
-      h('p', null, 'Leg Outfittery ins Dock. Dann startet sie wie eine richtige App, auch offline.'),
-      h('ol', { class: 'onb-steps' },
-        h('li', null, 'Wähle in Safari oben in der Menüleiste „Ablage“.'),
-        h('li', null, 'Klicke auf „Zum Dock hinzufügen“.'),
-        h('li', null, 'Öffne Outfittery ab jetzt aus dem Dock oder dem Launchpad.'),
-      ),
-      h('p', { class: 'muted' }, 'Wichtig: Die App im Dock hat ihre eigenen Daten. Fang am besten gleich dort an.'),
-    ];
+    return {
+      title: 'Ins Dock legen',
+      body: () => [
+        p('Wähle oben in der Menüleiste „Ablage“ und dann „Zum Dock hinzufügen“.'),
+        p('Ab dann startet Outfittery wie eine richtige App aus Dock und Launchpad, auch offline.'),
+        p('Die App im Dock hat ihre eigenen Daten. Fang am besten gleich dort an.', 'muted'),
+      ],
+    };
   }
-  return [
-    h('p', null, 'Du kannst Outfittery als App installieren. Dann startet sie in einem eigenen Fenster, auch offline.'),
-    h('p', null, 'Such im Menü deines Browsers nach „Installieren“ oder „App installieren“.'),
-  ];
+  return {
+    title: 'Als App installieren',
+    body: () => [p('Such im Menü deines Browsers nach „Installieren“ oder „App installieren“. Dann startet Outfittery in einem eigenen Fenster, auch offline.')],
+  };
 }
 
-function steps(): Step[] {
-  const list: Step[] = [
+function steps(firstRun: boolean): TourStep[] {
+  const list: TourStep[] = [
     {
       title: 'Willkommen bei Outfittery',
       body: () => [
-        h('p', { class: 'onb-lede' }, 'Dein Kleiderschrank, digital. Fotografiere deine Kleidung, stell Outfits zusammen und plane, was du wann trägst.'),
-        h('p', null, 'Es gibt kein Konto und keine Cloud. Alle Fotos und Daten bleiben auf diesem Gerät.'),
+        p('Dein Kleiderschrank, digital. Fotografiere deine Kleidung, stell Outfits zusammen und plane, was du wann trägst.', 'tour-lede'),
+        p('Es gibt kein Konto und keine Cloud: Alles bleibt auf diesem Gerät. Ich zeig dir kurz, wo du was findest.'),
       ],
     },
     {
-      title: 'Zuerst kommt der Schrank',
+      title: 'Hier fängst du an',
+      route: '#/schrank',
+      target: ['.page-head a[href="#/schrank/neu"]', nav('schrank')],
       body: () => [
-        h('p', null, 'Lade Fotos von Kleidung, Schuhen und Accessoires hoch, gern viele auf einmal. Der Hintergrund wird automatisch entfernt, direkt auf deinem Gerät.'),
-        h('ul', { class: 'onb-features' },
-          feature(icons.camera, 'Fotografieren oder auswählen', 'Am besten jedes Teil einzeln, auf ruhigem Untergrund.'),
-          feature(icons.edit, 'Ordnen', 'Kategorie, Farbe, Marke und Preis helfen später beim Suchen und in der Statistik.'),
-        ),
+        p(`${tap()} auf „Teile hinzufügen“ und lade Fotos von Kleidung, Schuhen und Accessoires hoch, gern viele auf einmal.`),
+        p('Der Hintergrund wird automatisch entfernt, direkt auf deinem Gerät.'),
       ],
     },
     {
-      title: 'Dann wird kombiniert',
+      title: 'Outfits zusammenstellen',
+      route: '#/outfits',
+      target: ['.view-outfits .page-head .page-actions', nav('outfits')],
       body: () => [
-        h('ul', { class: 'onb-features' },
-          feature(icons.outfits, 'Outfits', 'Leg Teile als Collage zusammen oder lade ein Foto von dir im Outfit hoch.'),
-          feature(icons.shuffle, 'Dress Me', 'Mische Oberteile, Hosen und Schuhe, bis dir eine Kombination gefällt.'),
-          feature(icons.planner, 'Planer', 'Plane die Woche, mit Wetter für deinen Ort.'),
-          feature(icons.trips, 'Reisen', 'Outfits pro Reisetag, die Packliste entsteht von selbst.'),
-          feature(icons.stats, 'Statistik', 'Was du oft trägst, was nie, und was dich jedes Tragen kostet.'),
-        ),
+        p('Mit „Neue Collage“ legst du Teile aus deinem Schrank frei zusammen.'),
+        p('Mit „Outfit aus Foto“ lädst du ein Bild von dir im Outfit hoch und verknüpfst die Teile, die du trägst.'),
       ],
+    },
+    {
+      title: 'Dress Me',
+      target: nav('dress-me'),
+      body: () => [p('Mischt Oberteile, Hosen und Schuhe, bis dir eine Kombination gefällt. Mit der Pinnadel hältst du eine Reihe fest.')],
+    },
+    {
+      title: 'Planer',
+      target: nav('planer'),
+      body: () => [p('Leg für jeden Tag der Woche ein Outfit fest und hak ab, was du getragen hast. Trägst du in den Einstellungen deinen Ort ein, siehst du auch das Wetter.')],
+    },
+    {
+      title: 'Reisen',
+      target: nav('reisen'),
+      body: () => [p('Plane Outfits für jeden Reisetag. Die Packliste entsteht daraus von selbst.')],
+    },
+    {
+      title: 'Statistik',
+      target: nav('statistik'),
+      body: () => [p('Zeigt, was du oft trägst, was nie, und was dich jedes Tragen kostet.')],
     },
   ];
-  if (!isStandalone()) list.push({ title: 'Als App öffnen', body: installHint });
+  if (!isStandalone()) list.push(installStep());
   list.push({
     title: 'Mach ab und zu ein Backup',
+    route: '#/einstellungen',
+    target: ['[data-tour="backup-actions"]', '[data-tour="backup"]', nav('einstellungen')],
     body: () => [
-      h('p', null, 'Weil alles nur auf diesem Gerät liegt, gehen die Daten verloren, wenn das Gerät verloren geht oder der Browser sie löscht.'),
-      h('p', null, 'Sichere sie deshalb in den Einstellungen als Datei, am besten in iCloud Drive. Die App erinnert dich daran.'),
-      h('p', { class: 'muted' }, 'iPhone und Mac haben getrennte Daten. Mit einem Backup nimmst du deinen Schrank auf das andere Gerät mit.'),
+      p('Alles liegt nur auf diesem Gerät. Sichere es deshalb hier in den Einstellungen als Datei, am besten in iCloud Drive. Die App erinnert dich daran.'),
+      p('iPhone und Mac haben getrennte Daten. Mit „Backup einspielen“ nimmst du deinen Schrank aufs andere Gerät mit.', 'muted'),
     ],
+    actions: firstRun
+      ? (end) => [
+          h('button', { class: 'btn', onclick: () => end(null) }, 'Backup einspielen'),
+          h('button', { class: 'btn btn-primary', onclick: () => end('#/schrank/neu') }, 'Erste Teile hinzufügen'),
+        ]
+      : undefined,
   });
   return list;
 }
 
-/** Shows the introduction. `firstRun` adds the choice between starting fresh and restoring a backup. */
+/** Shows the introduction as a guided tour. `firstRun` ends with the choice between starting fresh and restoring a backup. */
 export function showOnboarding(firstRun = false) {
   localStorage.setItem(KEY_SEEN, '1');
-  const all = steps();
-  let i = 0;
-  let goTo: string | null = null;
-
-  const dots = h('div', { class: 'onb-dots', 'aria-hidden': 'true' }, all.map(() => h('span')));
-  const content = h('div', { class: 'onb-content', 'aria-live': 'polite' });
-  const actions = h('div', { class: 'onb-actions' });
-  const body = h('div', { class: 'onb' }, dots, content, actions);
-
-  const finish = (hash: string | null) => { goTo = hash; close(); };
-  const render = () => {
-    const step = all[i];
-    const last = i === all.length - 1;
-    [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
-    fill(content, h('p', { class: 'onb-count muted' }, `${i + 1} von ${all.length}`), h('h2', null, step.title), step.body());
-    fill(actions,
-      i > 0
-        ? h('button', { class: 'btn btn-quiet', onclick: () => { i--; render(); } }, 'Zurück')
-        : h('button', { class: 'btn btn-quiet', onclick: () => finish(null) }, 'Überspringen'),
-      h('span', { class: 'onb-spacer' }),
-      last && firstRun ? h('button', { class: 'btn', onclick: () => finish('#/einstellungen') }, 'Backup einspielen') : null,
-      last
-        ? h('button', { class: 'btn btn-primary', onclick: () => finish(firstRun ? '#/schrank/neu' : null) }, firstRun ? 'Erste Teile hinzufügen' : 'Fertig')
-        : h('button', { class: 'btn btn-primary', onclick: () => { i++; render(); } }, 'Weiter'),
-    );
-    (actions.lastElementChild as HTMLElement).focus();
-  };
-
-  const close = modal(body, { onClose: () => { if (goTo) location.hash = goTo; } });
-  body.closest('dialog')!.classList.add('modal-onb');
-  body.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
-    if (e.key === 'ArrowRight' && i < all.length - 1) { i++; render(); }
-    if (e.key === 'ArrowLeft' && i > 0) { i--; render(); }
-  });
-  render();
+  runTour(steps(firstRun));
 }
 
-/** On the very first start (returns true if shown) with an empty app, show the introduction once. */
+/** On the very first start with an empty app, show the introduction once (returns true if shown). */
 export async function maybeShowOnboarding(): Promise<boolean> {
   if (localStorage.getItem(KEY_SEEN)) return false;
   const hasData = (await db.items.count()) + (await db.outfits.count()) > 0;
