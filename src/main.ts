@@ -16,6 +16,8 @@ import { statsView } from './views/stats';
 import { settingsView } from './views/settings';
 import { backupDue, backupButton, snoozeBackup } from './backup';
 import { db } from './db';
+import { maybeShowOnboarding } from './onboarding';
+import { maybeShowNews, markVersionSeen } from './news';
 
 export type View = (root: HTMLElement, params: Record<string, string>, query: URLSearchParams) => void | (() => void) | Promise<void | (() => void)>;
 
@@ -109,7 +111,10 @@ async function showBackupReminder(root: HTMLElement) {
 }
 
 window.addEventListener('hashchange', render);
-render();
+render()
+  .then(maybeShowOnboarding)
+  // New users get the introduction; everyone else sees what's new after a bigger update.
+  .then((introduced) => (introduced ? markVersionSeen() : maybeShowNews()));
 
 // Ask the browser to keep our data even under storage pressure.
 navigator.storage?.persist?.();

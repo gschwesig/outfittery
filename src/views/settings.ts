@@ -2,6 +2,9 @@ import { db, getSetting, setSetting } from '../db';
 import { h, toast, confirmDialog, fmtDate, isoDate, modal } from '../ui';
 import { readBackup, replaceWithBackup, mergeBackup, backupButton, lastBackupAt, markBackedUp, type BackupData } from '../backup';
 import { findPlace, type Place } from '../weather';
+import { showOnboarding } from '../onboarding';
+import { APP_VERSION, showChangelog } from '../news';
+import { RELEASES } from '../changelog';
 
 export async function settingsView(root: HTMLElement) {
   const place = await getSetting<Place | null>('place', null);
@@ -82,6 +85,14 @@ export async function settingsView(root: HTMLElement) {
         backupButton(),
         h('button', { class: 'btn', onclick: () => importInput.click() }, 'Backup einspielen'),
         importInput,
+      ),
+    ),
+    h('section', { class: 'panel settings-panel' },
+      h('h2', null, 'Über Outfittery'),
+      h('p', null, `Version ${APP_VERSION}${RELEASES[0] ? ` vom ${fmtDate(RELEASES[0].date, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => showChangelog() }, 'Neuigkeiten'),
+        h('button', { class: 'btn', onclick: () => showOnboarding() }, 'Einführung ansehen'),
       ),
     ),
     h('section', { class: 'panel settings-panel' },

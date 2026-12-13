@@ -3,6 +3,8 @@
 Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten bleiben lokal in deinem Browser.
 
 ## Funktionen
+- **Einführung:** Beim ersten Start einer leeren App erklärt eine kurze Tour in fünf Schritten Schrank, Outfits, die Installation als App und das Backup. Über *Einstellungen → Einführung ansehen* lässt sie sich jederzeit wieder öffnen.
+- **Neuigkeiten:** Nach einem größeren Update zeigt die App einmal, was neu ist. Alle Änderungen stehen unter *Einstellungen → Neuigkeiten*, dort auch die Versionsnummer.
 - **Schrank:** Kleidung, Schuhe und Accessoires hochladen (mehrere auf einmal, auch per Drag & Drop aus Fotos). Der Hintergrund wird automatisch im Browser entfernt; bereits ausgeschnittene Sticker (PNG mit Transparenz) bleiben unverändert.
 - **Outfits:** Collagen frei zusammenstellen (verschieben, skalieren, drehen, spiegeln, Ebenen, Hilfslinien) oder ein Foto von dir im Outfit hochladen und die getragenen Teile verknüpfen.
 - **Dress Me:** Reihen mit Oben, Unten und Schuhen mischen; mit der Pinnadel fixierst du eine Reihe. Leertaste mischt neu.
@@ -18,6 +20,20 @@ npm run dev       # http://localhost:5173
 npm run build     # statischer Build in dist/
 npm run preview   # Build lokal ansehen
 ```
+
+## Versionen
+Die App folgt [Semantic Versioning](https://semver.org/lang/de/). Die Versionsnummer steht in `package.json`, die Änderungen stehen in `src/changelog.ts`. Der Build bricht ab, wenn beide nicht zusammenpassen.
+
+| Art | Beispiel | Wann | Neuigkeiten-Fenster |
+|---|---|---|---|
+| Major | 2.0.0 | Grundlegend anders, z. B. ein Backup-Format, das ältere Versionen nicht lesen können | ja (`announce: true`) |
+| Minor | 1.4.0 | Neue Funktionen | ja (`announce: true`) |
+| Patch | 1.3.1 | Fehlerbehebungen, Feinschliff | nein, nur in den Einstellungen |
+
+Neue Version veröffentlichen:
+1. Oben in `src/changelog.ts` einen Eintrag anlegen (Texte für Nutzerinnen und Nutzer, nicht technisch).
+2. `version` in `package.json` gleich setzen, `npm run build` prüft das.
+3. Committen, mit `git tag vX.Y.Z` markieren, dann `git push --follow-tags`. Jeder Push auf `main` geht sofort live.
 
 ## Aufs iPhone holen
 1. Die App unter einer HTTPS-Adresse bereitstellen (z. B. GitHub Pages). Eine `localhost`-Adresse vom Mac erreicht das iPhone nicht.

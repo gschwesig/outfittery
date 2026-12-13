@@ -625,3 +625,40 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; }
 .restore-option span { font-size: 14px; color: var(--ink-2); }
 .restore-option:hover { border-color: var(--ink); }
 .restore-option-primary { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ---------- Onboarding ---------- */
+@media (min-width: 861px) { .modal-onb { max-width: min(520px, 94vw); } }
+.onb { display: flex; flex-direction: column; gap: 22px; min-height: 380px; }
+.onb-dots { display: flex; gap: 6px; }
+.onb-dots span { width: 22px; height: 3px; border-radius: 2px; background: var(--line); transition: background 160ms; }
+.onb-dots span.on { background: var(--accent); }
+.onb-content { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.onb-content h2 { font-size: 28px; padding-right: 30px; margin-bottom: 4px; }
+.onb-content p { color: var(--ink-2); max-width: 52ch; }
+.onb-count { font-size: 13px; }
+.onb-content .onb-lede { font-size: 19px; color: var(--ink); }
+.onb-features { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+.onb-feature { display: flex; gap: 14px; align-items: flex-start; }
+.onb-feature .icon { width: 22px; height: 22px; margin-top: 2px; color: var(--accent); }
+.onb-feature div { display: flex; flex-direction: column; }
+.onb-feature span { font-size: 14px; color: var(--ink-2); }
+.onb-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.onb-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.onb-spacer { flex: 1; }
+@media (max-width: 860px) {
+  .onb { min-height: 62dvh; }
+  .onb-content h2 { font-size: 24px; }
+  .onb-actions .btn-primary { flex: 1 1 100%; order: 3; }
+  .onb-actions .onb-spacer { display: none; }
+  .onb-actions .btn:not(.btn-primary):not(.btn-quiet) { flex: 1; }
+}
+
+/* ---------- News / change log ---------- */
+.news { display: flex; flex-direction: column; gap: 14px; }
+.news > h2 { margin-bottom: 0; }
+.news-release { display: flex; flex-direction: column; gap: 6px; }
+.news-release + .news-release { padding-top: 14px; border-top: 1px solid var(--line); }
+.news-release h3 { display: flex; flex-direction: column; gap: 2px; }
+.news-meta { font-size: 13px; font-weight: 400; }
+.news-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); }
+.news .row-end { margin-top: 6px; }
