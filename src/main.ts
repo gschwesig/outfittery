@@ -1,0 +1,105 @@
+import '@fontsource-variable/bricolage-grotesque';
+import './styles.css';
+import { h, svg, icons } from './ui';
+import { closetView } from './views/closet';
+import { addItemsView } from './views/add-items';
+import { outfitsView } from './views/outfits';
+import { photoOutfitView } from './views/photo-outfit';
+import { canvasView } from './canvas/editor';
+import { dressMeView } from './views/dress-me';
+import { plannerView } from './views/planner';
+import { tripsView, tripView } from './views/trips';
+import { packingView } from './views/packing';
+import { statsView } from './views/stats';
+import { settingsView } from './views/settings';
+
+export type View = (root: HTMLElement, params: Record<string, string>, query: URLSearchParams) => void | (() => void) | Promise<void | (() => void)>;
+
+const routes: [RegExp, View, string][] = [
+  [/^\/schrank$/, closetView, 'schrank'],
+  [/^\/schrank\/neu$/, addItemsView, 'schrank'],
+  [/^\/outfits$/, outfitsView, 'outfits'],
+  [/^\/canvas(?:\/(?<id>\d+))?$/, canvasView, 'outfits'],
+  [/^\/foto-outfit(?:\/(?<id>\d+))?$/, photoOutfitView, 'outfits'],
+  [/^\/dress-me$/, dressMeView, 'dress-me'],
+  [/^\/planer$/, plannerView, 'planer'],
+  [/^\/reisen$/, tripsView, 'reisen'],
+  [/^\/reise\/(?<id>\d+)$/, tripView, 'reisen'],
+  [/^\/reise\/(?<id>\d+)\/packliste$/, packingView, 'reisen'],
+  [/^\/statistik$/, statsView, 'statistik'],
+  [/^\/einstellungen$/, settingsView, 'einstellungen'],
+];
+
+const nav = [
+  { id: 'schrank', label: 'Schrank', icon: icons.closet },
+  { id: 'outfits', label: 'Outfits', icon: icons.outfits },
+  { id: 'dress-me', label: 'Dress Me', icon: icons.shuffle },
+  { id: 'planer', label: 'Planer', icon: icons.planner },
+  { id: 'reisen', label: 'Reisen', icon: icons.trips },
+  { id: 'statistik', label: 'Statistik', icon: icons.stats },
+];
+
+const app = document.getElementById('app')!;
+const navLinks = new Map<string, HTMLAnchorElement>();
+const link = (n: { id: string; label: string; icon: string }) => {
+  const a = h('a', { href: `#/${n.id}`, class: 'nav-link', 'aria-label': n.label, title: n.label }, svg(n.icon), h('span', null, n.label));
+  navLinks.set(n.id, a);
+  return a;
+};
+
+const main = h('main', { id: 'main', tabindex: '-1' });
+app.append(
+  h(
+    'nav',
+    { class: 'sidebar', 'aria-label': 'Hauptnavigation' },
+    h('a', { href: '#/schrank', class: 'brand' }, 'Outfittery'),
+    h('div', { class: 'nav-list' }, nav.map(link)),
+    h('div', { class: 'nav-foot' }, link({ id: 'einstellungen', label: 'Einstellungen', icon: icons.settings })),
+  ),
+  main,
+);
+
+let cleanup: void | (() => void);
+let renderToken = 0;
+
+async function render() {
+  const raw = location.hash.slice(1) || '/schrank';
+  const [path, qs] = raw.split('?');
+  const query = new URLSearchParams(qs ?? '');
+  const match = routes.find(([re]) => re.test(path));
+  if (!match) {
+    location.hash = '#/schrank';
+    return;
+  }
+  const [re, view, section] = match;
+  const params = (path.match(re)?.groups ?? {}) as Record<string, string>;
+  for (const [id, a] of navLinks) a.toggleAttribute('aria-current', id === section);
+  if (typeof cleanup === 'function') cleanup();
+  cleanup = undefined;
+  const token = ++renderToken;
+  const root = h('div', { class: `view view-${section}` });
+  main.replaceChildren(root);
+  main.scrollTop = 0;
+  const result = await view(root, params, query);
+  if (token === renderToken) cleanup = result;
+  else if (typeof result === 'function') result();
+}
+
+window.addEventListener('hashchange', render);
+render();
+
+// Ask the browser to keep our data even under storage pressure.
+navigator.storage?.persist?.();
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(async () => {
+      // Files loaded before the worker took over are not cached yet: add them now, so the app opens offline.
+      const cache = await caches.open('outfittery-v2');
+      const urls = [new URL('./', location.href).href, ...performance.getEntriesByType('resource').map((e) => e.name)]
+        .filter((u) => u.startsWith(location.origin));
+      await Promise.all(urls.map((u) => cache.match(u, { ignoreVary: true }).then((hit) => (hit ? undefined : cache.add(u).catch(() => undefined)))));
+    });
+}

@@ -1,0 +1,166 @@
+import Dexie, { type Table } from 'dexie';
+
+export const CATEGORIES = [
+  { id: 'oberteile', label: 'Oberteile' },
+  { id: 'hosen', label: 'Hosen & Röcke' },
+  { id: 'kleider', label: 'Kleider' },
+  { id: 'jacken', label: 'Jacken' },
+  { id: 'schuhe', label: 'Schuhe' },
+  { id: 'taschen', label: 'Taschen' },
+  { id: 'accessoires', label: 'Accessoires' },
+  { id: 'schmuck', label: 'Schmuck' },
+] as const;
+
+export type Category = (typeof CATEGORIES)[number]['id'];
+
+export const categoryLabel = (c: string) => CATEGORIES.find((x) => x.id === c)?.label ?? c;
+
+export interface Item {
+  id?: number;
+  image: Blob;
+  original?: Blob;
+  category: Category;
+  name: string;
+  color: string;
+  brand: string;
+  price?: number;
+  purchaseDate?: string;
+  tags: string[];
+  createdAt: number;
+}
+
+export interface CanvasNode {
+  itemId: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scaleX: number;
+  scaleY: number;
+  rotation: number;
+}
+
+export interface OutfitCanvas {
+  bg: string;
+  width: number;
+  height: number;
+  nodes: CanvasNode[]; // in z-order, back to front
+}
+
+export interface Outfit {
+  id?: number;
+  type: 'collage' | 'photo';
+  name: string;
+  tags: string[];
+  thumbnail: Blob;
+  photo?: Blob;
+  canvas?: OutfitCanvas;
+  itemIds: number[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Plan {
+  date: string; // YYYY-MM-DD
+  outfitId: number;
+  worn: boolean;
+}
+
+export interface TripDay {
+  date: string;
+  outfitId?: number;
+}
+
+export interface Trip {
+  id?: number;
+  name: string;
+  start: string;
+  end: string;
+  location: string;
+  note: string;
+  days: TripDay[];
+  packed: number[];
+}
+
+export interface Setting {
+  key: string;
+  value: unknown;
+}
+
+class OutfitteryDB extends Dexie {
+  items!: Table<Item, number>;
+  outfits!: Table<Outfit, number>;
+  plans!: Table<Plan, string>;
+  trips!: Table<Trip, number>;
+  settings!: Table<Setting, string>;
+
+  constructor() {
+    super('outfittery');
+    this.version(1).stores({
+      items: '++id, category, createdAt',
+      outfits: '++id, type, createdAt, *itemIds',
+      plans: 'date, outfitId',
+      trips: '++id, start',
+      settings: 'key',
+    });
+    this.version(2).stores({
+      outfits: '++id, type, createdAt, updatedAt, *itemIds',
+    });
+  }
+}
+
+export const db = new OutfitteryDB();
+
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const s = await db.settings.get(key);
+  return (s?.value as T) ?? fallback;
+}
+
+export async function setSetting(key: string, value: unknown) {
+  await db.settings.put({ key, value });
+}
+
+/** How often each item was worn (plans marked worn), and when last. */
+export async function wearStats() {
+  const [plans, outfits] = await Promise.all([db.plans.toArray(), db.outfits.toArray()]);
+  const byOutfit = new Map(outfits.map((o) => [o.id!, o]));
+  const count = new Map<number, number>();
+  const last = new Map<number, string>();
+  const wornOutfits = new Set<number>();
+  for (const p of plans) {
+    if (!p.worn) continue;
+    const o = byOutfit.get(p.outfitId);
+    if (!o) continue;
+    wornOutfits.add(o.id!);
+    for (const id of new Set(o.itemIds)) {
+      count.set(id, (count.get(id) ?? 0) + 1);
+      if ((last.get(id) ?? '') < p.date) last.set(id, p.date);
+    }
+  }
+  return { count, last, wornOutfits };
+}
+
+/** Delete an outfit and every reference to it. */
+export async function deleteOutfit(id: number) {
+  await db.transaction('rw', db.outfits, db.plans, db.trips, async () => {
+    await db.outfits.delete(id);
+    await db.plans.where('outfitId').equals(id).delete();
+    await db.trips.toCollection().modify((t) => {
+      t.days = t.days.map((d) => (d.outfitId === id ? { date: d.date } : d));
+    });
+  });
+}
+
+/** Delete an item, and remove it from outfits that use it. */
+export async function deleteItem(id: number) {
+  await db.transaction('rw', db.items, db.outfits, db.trips, async () => {
+    await db.items.delete(id);
+    await db.outfits.where('itemIds').equals(id).modify((o) => {
+      o.itemIds = o.itemIds.filter((x) => x !== id);
+      if (o.canvas) o.canvas.nodes = o.canvas.nodes.filter((n) => n.itemId !== id);
+    });
+    await db.trips.toCollection().modify((t) => {
+      t.packed = t.packed.filter((x) => x !== id);
+    });
+  });
+}
