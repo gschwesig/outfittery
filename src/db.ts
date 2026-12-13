@@ -111,6 +111,20 @@ class OutfitteryDB extends Dexie {
 
 export const db = new OutfitteryDB();
 
+// Remember when the user's data last changed, for the backup reminder.
+export const KEY_CHANGE = 'outfittery.lastChange';
+export const KEY_FIRST = 'outfittery.firstChange';
+function markChanged() {
+  const now = String(Date.now());
+  localStorage.setItem(KEY_CHANGE, now);
+  if (!localStorage.getItem(KEY_FIRST)) localStorage.setItem(KEY_FIRST, now);
+}
+for (const table of [db.items, db.outfits, db.plans, db.trips] as Table<any, any>[]) {
+  table.hook('creating', markChanged);
+  table.hook('updating', markChanged);
+  table.hook('deleting', markChanged);
+}
+
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const s = await db.settings.get(key);
   return (s?.value as T) ?? fallback;

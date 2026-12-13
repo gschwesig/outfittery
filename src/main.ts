@@ -1,4 +1,6 @@
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/pt-serif/latin-400.css';
+import '@fontsource/pt-serif/latin-700.css';
+import '@fontsource/pt-serif/latin-400-italic.css';
 import './styles.css';
 import { h, svg, icons } from './ui';
 import { closetView } from './views/closet';
@@ -12,6 +14,8 @@ import { tripsView, tripView } from './views/trips';
 import { packingView } from './views/packing';
 import { statsView } from './views/stats';
 import { settingsView } from './views/settings';
+import { backupDue, backupButton, snoozeBackup } from './backup';
+import { db } from './db';
 
 export type View = (root: HTMLElement, params: Record<string, string>, query: URLSearchParams) => void | (() => void) | Promise<void | (() => void)>;
 
@@ -83,6 +87,25 @@ async function render() {
   const result = await view(root, params, query);
   if (token === renderToken) cleanup = result;
   else if (typeof result === 'function') result();
+  if (token === renderToken && !/^\/(canvas|einstellungen)/.test(path)) await showBackupReminder(root);
+}
+
+/** A quiet banner at the top of the page when a backup is due. */
+async function showBackupReminder(root: HTMLElement) {
+  const due = backupDue();
+  if (!due.due) return;
+  if (!(await db.items.count()) && !(await db.outfits.count())) return;
+  const banner = h('aside', { class: 'reminder', 'aria-label': 'Backup-Erinnerung' },
+    h('div', { class: 'reminder-text' },
+      h('strong', null, due.days ? `Dein letztes Backup ist ${due.days} Tage her.` : 'Du hast noch kein Backup gemacht.'),
+      h('span', null, 'Deine Teile und Outfits liegen nur auf diesem Gerät. Sichere sie als Datei, am besten in iCloud Drive.'),
+    ),
+    h('div', { class: 'reminder-actions' },
+      backupButton(() => banner.remove()),
+      h('button', { class: 'btn btn-quiet', onclick: () => { snoozeBackup(3); banner.remove(); } }, 'Später'),
+    ),
+  );
+  root.prepend(banner);
 }
 
 window.addEventListener('hashchange', render);

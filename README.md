@@ -9,7 +9,7 @@ Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten ble
 - **Planer:** Wochenansicht mit Outfit pro Tag, „Getragen“-Haken, optional Wetter (Open-Meteo, Ort in den Einstellungen).
 - **Reisen:** Outfits pro Reisetag; die Packliste entsteht automatisch.
 - **Statistik:** Nutzungsgrad, Schrankwert, Kosten pro Tragen, lange nicht Getragenes.
-- **Backup:** In den Einstellungen als ZIP exportieren und wieder importieren.
+- **Backup:** In den Einstellungen als ZIP exportieren und wieder importieren. Hast du länger keins gemacht (14 Tage, beim ersten Mal 7 Tage) und seitdem etwas geändert, erinnert dich die App mit einem Hinweis oben auf der Seite.
 
 ## Entwickeln
 ```sh

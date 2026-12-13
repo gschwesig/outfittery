@@ -1,6 +1,6 @@
 import { db, getSetting, setSetting } from '../db';
-import { h, toast, confirmDialog, today, isTouch } from '../ui';
-import { exportBackup, importBackup, download } from '../backup';
+import { h, toast, confirmDialog, fmtDate, isoDate } from '../ui';
+import { importBackup, backupButton, lastBackupAt, markBackedUp } from '../backup';
 import { findPlace, type Place } from '../weather';
 
 export async function settingsView(root: HTMLElement) {
@@ -22,6 +22,7 @@ export async function settingsView(root: HTMLElement) {
       if (!ok) return;
       try {
         const r = await importBackup(f);
+        markBackedUp(); // the data now matches a backup file
         toast(`Backup wiederhergestellt: ${r.items} Teile, ${r.outfits} Outfits`);
         location.hash = '#/schrank';
       } catch (e) {
@@ -55,6 +56,7 @@ export async function settingsView(root: HTMLElement) {
     h('section', { class: 'panel settings-panel' },
       h('h2', null, 'Backup'),
       h('p', null, `Deine ${counts.items} Teile und ${counts.outfits} Outfits liegen nur in dieser App auf diesem Gerät${usedMb !== null ? ` (ca. ${usedMb} MB)` : ''}. Sichere sie ab und zu als Datei, am besten in iCloud Drive.`),
+      h('p', null, lastBackupAt() ? `Letztes Backup: ${fmtDate(isoDate(new Date(lastBackupAt()!)), { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Du hast noch kein Backup gemacht.'),
       h('p', { class: 'muted' }, persisted ? 'Der Browser hat zugesagt, die Daten nicht automatisch zu löschen.' : 'Der Browser hat noch nicht zugesagt, die Daten dauerhaft zu behalten. Ein Backup ist deshalb besonders sinnvoll.'),
       h('div', { class: 'row' },
         backupButton(),
@@ -75,39 +77,3 @@ export async function settingsView(root: HTMLElement) {
   );
 }
 
-/** Mac: one click downloads. iPhone: build first, then share to Files (Safari only allows sharing right after a tap). */
-function backupButton() {
-  const name = `outfittery-backup-${today()}.zip`;
-  const canShareFiles = isTouch() && !!navigator.canShare?.({ files: [new File([''], 'x.zip', { type: 'application/zip' })] });
-  let ready: File | null = null;
-  const b = h('button', { class: 'btn btn-primary', onclick: async () => {
-    if (ready) {
-      try {
-        await navigator.share({ files: [ready], title: 'Outfittery-Backup' });
-        toast('Backup gesichert');
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') toast('Teilen hat nicht geklappt. Versuch es noch einmal.', 'error');
-      }
-      return;
-    }
-    b.disabled = true;
-    b.textContent = 'Backup wird erstellt';
-    try {
-      const blob = await exportBackup();
-      if (canShareFiles) {
-        ready = new File([blob], name, { type: 'application/zip' });
-        b.textContent = 'In Dateien sichern';
-      } else {
-        download(blob, name);
-        toast('Backup heruntergeladen');
-        b.textContent = 'Backup herunterladen';
-      }
-    } catch {
-      toast('Das Backup konnte nicht erstellt werden.', 'error');
-      b.textContent = canShareFiles ? 'Backup erstellen' : 'Backup herunterladen';
-    } finally {
-      b.disabled = false;
-    }
-  } }, canShareFiles ? 'Backup erstellen' : 'Backup herunterladen');
-  return b;
-}
