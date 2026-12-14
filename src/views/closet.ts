@@ -1,6 +1,8 @@
 import { db, CATEGORIES, categoryLabel, deleteItem, wearStats, type Item } from '../db';
 import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney } from '../ui';
 import { sticker } from '../pickers';
+import { cutout, autoCropBox, loadBitmap } from '../images';
+import { editCutout } from '../cutout-editor';
 
 export async function closetView(root: HTMLElement, _p: Record<string, string>, query: URLSearchParams) {
   let cat = query.get('kategorie') ?? 'alle';
@@ -98,6 +100,38 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
   };
   let useOriginal = false;
   const img = h('img', { class: 'sticker sticker-lg', src: blobUrl(item.image), alt: item.name });
+  let changed = false;
+  const touchUp: HTMLButtonElement = h('button', {
+    class: 'btn btn-quiet btn-sm', 'data-tour': 'touch-up-item',
+    onclick: async () => {
+      touchUp.disabled = true;
+      try {
+        let start = item.box ? { image: item.image, box: item.box } : null;
+        if (!start) {
+          // Added before touching up existed: cut it out again, so the cut-out lines up with the original.
+          start = await autoCropBox(await cutout(item.original!, (label, frac) => {
+            touchUp.textContent = `${label} ${Math.round(frac * 100)} %`;
+          }));
+        }
+        touchUp.replaceChildren(svg(icons.edit), 'Nachbessern');
+        const r = await editCutout(item.original!, start.image, start.box);
+        if (!r) return;
+        await saveCutout(item, r.image, r.box);
+        Object.assign(item, r);
+        img.src = blobUrl(r.image);
+        img.classList.add('sticker');
+        useOriginal = false;
+        changed = true;
+        toast('Freistellung gespeichert');
+      } catch (err) {
+        console.error(err);
+        toast('Das Freistellen hat nicht geklappt.', 'error');
+      } finally {
+        touchUp.disabled = false;
+        touchUp.replaceChildren(svg(icons.edit), 'Nachbessern');
+      }
+    },
+  }, svg(icons.edit), 'Nachbessern');
 
   const close = modal(
     h(
@@ -122,6 +156,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
               'Original zeigen',
             )
           : null,
+        item.original ? touchUp : null,
       ),
       h(
         'div',
@@ -187,8 +222,23 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
         ),
       ),
     ),
-    { wide: true },
+    { wide: true, onClose: () => { if (changed) window.dispatchEvent(new HashChangeEvent('hashchange')); } },
   );
+}
+
+/** Save a touched-up cut-out. Collages keep the item's height; its width follows the new shape. */
+async function saveCutout(item: Item, image: Blob, box: [number, number, number, number]) {
+  const bmp = await loadBitmap(image);
+  const aspect = ('naturalWidth' in bmp ? bmp.naturalWidth / bmp.naturalHeight : bmp.width / bmp.height) || 1;
+  await db.transaction('rw', [db.items, db.outfits], async () => {
+    await db.items.update(item.id!, { image, box });
+    const outfits = await db.outfits.where('itemIds').equals(item.id!).toArray();
+    for (const o of outfits) {
+      if (!o.canvas) continue;
+      const nodes = o.canvas.nodes.map((n) => (n.itemId === item.id ? { ...n, width: n.height * aspect } : n));
+      await db.outfits.update(o.id!, { canvas: { ...o.canvas, nodes } });
+    }
+  });
 }
 
 export function field(label: string, input: HTMLElement, wide = false) {

@@ -20,6 +20,8 @@ export interface Item {
   uid?: string; // stable across devices and backups
   image: Blob;
   original?: Blob;
+  /** Where `image` was cut from `original`, in the original's pixels: [x, y, width, height]. Lets the cut-out be touched up later. */
+  box?: [number, number, number, number];
   category: Category;
   name: string;
   color: string;

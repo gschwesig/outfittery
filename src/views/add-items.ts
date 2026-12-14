@@ -1,6 +1,7 @@
 import { db, CATEGORIES, categoryLabel, type Category } from '../db';
 import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch } from '../ui';
-import { prepareItemImage } from '../images';
+import { prepareItemImage, type Box } from '../images';
+import { editCutout } from '../cutout-editor';
 import { field } from './closet';
 
 interface Entry {
@@ -9,6 +10,7 @@ interface Entry {
   progress: string;
   image?: Blob;
   original?: Blob;
+  box?: Box;
   wasSticker?: boolean;
   useOriginal: boolean;
   name: string;
@@ -150,6 +152,17 @@ export function addItemsView(root: HTMLElement) {
               h('button', { class: e.useOriginal ? 'on' : '', onclick: () => { e.useOriginal = true; drawEntry(e); } }, 'Original'),
             )
           : e.wasSticker ? h('span', { class: 'note' }, 'Sticker übernommen') : null,
+        e.original && e.image && e.box
+          ? h('button', {
+              class: 'btn btn-quiet btn-sm', 'data-tour': 'touch-up',
+              onclick: async () => {
+                const r = await editCutout(e.original!, e.image!, e.box!);
+                if (!r) return;
+                Object.assign(e, r, { useOriginal: false });
+                drawEntry(e);
+              },
+            }, svg(icons.edit), 'Nachbessern')
+          : null,
       ),
       h(
         'div',
@@ -187,6 +200,7 @@ export function addItemsView(root: HTMLElement) {
         return {
           image: e.useOriginal ? e.original ?? e.file : e.image!,
           original: e.useOriginal ? undefined : e.original,
+          box: e.useOriginal ? undefined : e.box,
           category: e.category,
           name: e.name.trim(),
           color: e.color.trim(),

@@ -30,6 +30,16 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-14',
+    title: 'Besser freistellen und nachbessern',
+    announce: true,
+    changes: [
+      { text: 'Auch auf dem iPhone stellt jetzt das genauere Modell frei. Es lässt weniger vom Hintergrund stehen und schneidet seltener Teile der Kleidung ab. Beim ersten Mal wird es einmalig neu geladen.', route: '#/schrank/neu', target: ['.touch-pick', '.dropzone'] },
+      { text: 'Ist trotzdem etwas falsch, tippe unter dem Bild auf „Nachbessern“: Mit dem Pinsel radierst du Reste weg oder holst fehlende Stellen zurück. Das geht beim Hinzufügen und später in jedem Teil im Schrank.', route: '#/schrank', target: ['.closet-card', '.closet-grid'] },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-13',
     title: 'Die Einführung zeigt dir den Weg',

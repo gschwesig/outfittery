@@ -56,8 +56,11 @@ export async function hasTransparency(blob: Blob): Promise<boolean> {
   return clear / (data.length / 4) > 0.03;
 }
 
-/** Crop to the non-transparent area, with a small margin. Also caps the size. */
-export async function autoCrop(blob: Blob, max = 1200): Promise<Blob> {
+/** Where a cut-out sits in its original image, in the original's pixels: [x, y, width, height]. */
+export type Box = [number, number, number, number];
+
+/** Crop to the non-transparent area, with a small margin. Also caps the size. Returns where the crop sits in the input. */
+export async function autoCropBox(blob: Blob, max = 1200): Promise<{ image: Blob; box: Box }> {
   const src = await loadBitmap(blob);
   const { w, h } = dims(src);
   const s = Math.min(1, max / Math.max(w, h));
@@ -78,7 +81,7 @@ export async function autoCrop(blob: Blob, max = 1200): Promise<Blob> {
       }
     }
   }
-  if (x1 < 0) return canvasToBlob(c); // fully transparent: keep as is
+  if (x1 < 0) return { image: await canvasToBlob(c), box: [0, 0, w, h] }; // fully transparent: keep as is
   const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.02);
   x0 = Math.max(0, x0 - pad);
   y0 = Math.max(0, y0 - pad);
@@ -88,21 +91,74 @@ export async function autoCrop(blob: Blob, max = 1200): Promise<Blob> {
   out.width = x1 - x0 + 1;
   out.height = y1 - y0 + 1;
   out.getContext('2d')!.drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
-  return canvasToBlob(out);
+  return { image: await canvasToBlob(out), box: [x0 / s, y0 / s, out.width / s, out.height / s] };
+}
+
+export async function autoCrop(blob: Blob, max = 1200): Promise<Blob> {
+  return (await autoCropBox(blob, max)).image;
+}
+
+/**
+ * Drop small specks the model kept from the background: every patch that is not connected to the item
+ * and much smaller than its largest part. Similar-sized parts (a pair of shoes) stay.
+ */
+async function dropSpecks(blob: Blob): Promise<Blob> {
+  const src = await loadBitmap(blob);
+  const { w, h } = dims(src);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const a = img.data;
+  const label = new Int32Array(w * h);
+  const sizes = [0];
+  const stack = new Int32Array(w * h);
+  for (let start = 0; start < w * h; start++) {
+    if (label[start] || a[start * 4 + 3] <= 24) continue;
+    const id = sizes.length;
+    let size = 0, top = 0;
+    stack[top++] = start;
+    label[start] = id;
+    while (top) {
+      const p = stack[--top];
+      size++;
+      const x = p % w;
+      const n = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w];
+      for (const q of n) {
+        if (q < 0 || q >= w * h || label[q] || a[q * 4 + 3] <= 24) continue;
+        label[q] = id;
+        stack[top++] = q;
+      }
+    }
+    sizes.push(size);
+  }
+  const largest = Math.max(0, ...sizes);
+  const keep = sizes.map((s) => s >= largest * 0.05);
+  let changed = false;
+  for (let p = 0; p < w * h; p++) {
+    if (label[p] && !keep[label[p]]) { a[p * 4 + 3] = 0; changed = true; }
+  }
+  if (!changed) return blob;
+  ctx.putImageData(img, 0, 0);
+  return canvasToBlob(c);
 }
 
 export type Progress = (label: string, fraction: number) => void;
 
-/** iPhones have little memory for a browser tab: use the small model and smaller images there. */
+/** iPhones have little memory for a browser tab: use smaller images there. */
 const lowMemory = () => isIOS() || navigator.maxTouchPoints > 1;
 
-/** Remove the background in the browser. The model downloads once, then is cached. */
-export async function removeBackground(blob: Blob, onProgress?: Progress): Promise<Blob> {
+/**
+ * Cut the item out of an image in the browser, at the image's own size (not cropped).
+ * The model downloads once, then is cached. All devices use the fp16 model: the 8-bit one
+ * the iPhone used before lost parts of the clothes and kept bits of the background.
+ */
+export async function cutout(base: Blob, onProgress?: Progress): Promise<Blob> {
   const { removeBackground } = await import('@imgly/background-removal');
-  // Downscale first: faster, and plenty of detail for a wardrobe sticker.
-  const input = await resize(blob, lowMemory() ? 1024 : 1600, 'image/jpeg', 0.92);
-  const out = await removeBackground(input, {
-    model: lowMemory() ? 'isnet_quint8' : 'isnet_fp16',
+  const out = await removeBackground(base, {
+    model: 'isnet_fp16',
     output: { format: 'image/png' },
     progress: (key, current, total) => {
       if (!onProgress || !total) return;
@@ -110,15 +166,16 @@ export async function removeBackground(blob: Blob, onProgress?: Progress): Promi
       onProgress(label, current / total);
     },
   });
-  return autoCrop(out);
+  return dropSpecks(out);
 }
 
 /** Prepare an uploaded clothing image: keep stickers, cut out everything else. */
 export async function prepareItemImage(file: Blob, onProgress?: Progress) {
   if (await hasTransparency(file)) {
-    return { image: await autoCrop(file), original: undefined as Blob | undefined, wasSticker: true };
+    return { image: await autoCrop(file), original: undefined as Blob | undefined, box: undefined as Box | undefined, wasSticker: true };
   }
+  // One base image for the original and the model, so the cut-out lines up with the original for touching up.
   const original = await resize(file, lowMemory() ? 1200 : 1600);
-  const image = await removeBackground(file, onProgress);
-  return { image, original, wasSticker: false };
+  const { image, box } = await autoCropBox(await cutout(original, onProgress));
+  return { image, original, box, wasSticker: false };
 }
