@@ -1,5 +1,5 @@
 import { db, CATEGORIES, categoryLabel, deleteItem, wearStats, type Item } from '../db';
-import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney, today } from '../ui';
+import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney, today, safeLink } from '../ui';
 import { imgSrc } from '../heal';
 import { sticker } from '../pickers';
 import { cutout, autoCropBox, loadBitmap } from '../images';
@@ -156,7 +156,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
       price: Number.isFinite(price) ? price : undefined,
       purchaseDate: f.purchaseDate.value || undefined,
       tags: parseTags(f.tags.value),
-      link: f.link.value.trim() || undefined,
+      link: safeLink(f.link.value),
       ...extra,
     });
     close();
@@ -197,7 +197,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
         item.wish
           ? h('p', { class: 'muted' },
               `Auf der Wunschliste, in ${outfitCount} ${outfitCount === 1 ? 'Outfit' : 'Outfits'} eingeplant.`,
-              item.link ? [' ', h('a', { href: item.link, target: '_blank', rel: 'noopener' }, 'Zum Shop')] : null)
+              safeLink(item.link) ? [' ', h('a', { href: safeLink(item.link), target: '_blank', rel: 'noopener noreferrer' }, 'Zum Shop')] : null)
           : h(
           'p',
           { class: 'muted' },

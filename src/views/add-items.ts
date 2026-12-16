@@ -1,5 +1,5 @@
 import { db, CATEGORIES, categoryLabel, getSetting, type Category } from '../db';
-import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch } from '../ui';
+import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch, safeLink } from '../ui';
 import { prepareItemImage, type Box } from '../images';
 import type { Recognition } from '../recognize';
 import { suggestName, type Kind } from '../recognize/labels';
@@ -277,7 +277,7 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
           brand: e.brand.trim(),
           price: Number.isFinite(price) ? price : undefined,
           tags: parseTags(e.tags),
-          link: e.link.trim() || undefined,
+          link: safeLink(e.link),
           wish: wish || undefined,
           createdAt: now + i,
         };

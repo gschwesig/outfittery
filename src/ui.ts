@@ -55,6 +55,22 @@ export function blobUrl(b: Blob): string {
   return u;
 }
 
+/**
+ * A link the user typed or a backup brought along, if it is a plain web address. Anything else
+ * (javascript:, data: …) would run code or show foreign content when clicked, so it is dropped.
+ */
+export function safeLink(s: string | undefined): string | undefined {
+  const t = s?.trim();
+  if (!t) return undefined;
+  try {
+    // "zalando.de/…" without a scheme: assume https
+    const u = new URL(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(t) ? `https://${t}` : t);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // --- Toasts ---
 export function toast(message: string, kind: 'ok' | 'error' = 'ok') {
   let host = document.getElementById('toasts');

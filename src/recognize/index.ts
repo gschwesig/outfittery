@@ -12,6 +12,8 @@ import type { Category } from '../db';
  */
 
 const MODEL = embeddings.model;
+/** The exact model version that was tested; a change on Hugging Face doesn't reach the app unnoticed. */
+const REVISION = 'c56244cc94f92419e8369fa71efdaf403b124ce8';
 const DTYPE = 'q4'; // checked with scripts/eval-recognition.ts: as accurate as full precision, a sixth of the size
 
 export interface Recognition {
@@ -24,18 +26,39 @@ export interface Recognition {
 
 export type Progress = (label: string, fraction: number) => void;
 
+// The ONNX runtime's WebAssembly comes with the app instead of from a CDN (Transformers.js would fetch it from
+// jsDelivr), so no code from another server runs here. Both variants Transformers.js may pick are included.
+const LOCAL_WASM: Record<string, string> = {
+  'ort-wasm-simd-threaded.asyncify.mjs': new URL('../../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs', import.meta.url).href,
+  'ort-wasm-simd-threaded.asyncify.wasm': new URL('../../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm', import.meta.url).href,
+  'ort-wasm-simd-threaded.mjs': new URL('../../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs', import.meta.url).href,
+  'ort-wasm-simd-threaded.wasm': new URL('../../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', import.meta.url).href,
+};
+
+function useLocalWasm(wasm: { wasmPaths?: unknown }) {
+  const paths = wasm.wasmPaths as { mjs?: string; wasm?: string } | undefined;
+  const local = (u?: string) => {
+    const file = u?.split('/').pop() ?? '';
+    if (!LOCAL_WASM[file]) throw new Error(`Unbekannte ONNX-Laufzeitdatei: ${u}`);
+    return LOCAL_WASM[file];
+  };
+  if (!paths || typeof paths !== 'object') throw new Error('ONNX-Laufzeit nicht gefunden');
+  wasm.wasmPaths = { mjs: local(paths.mjs), wasm: local(paths.wasm) };
+}
+
 type Loaded = { model: any; processor: any; RawImage: any };
 let loading: Promise<Loaded> | undefined;
 
 async function load(onProgress?: Progress): Promise<Loaded> {
   const t = await import('@huggingface/transformers');
   t.env.allowLocalModels = false;
+  useLocalWasm(t.env.backends.onnx.wasm!);
   const progress_callback = (p: any) => {
     if (p.status === 'progress' && p.file?.endsWith('.onnx')) onProgress?.('Lade Erkennung (einmalig)', (p.progress ?? 0) / 100);
   };
   const [model, processor] = await Promise.all([
-    t.SiglipVisionModel.from_pretrained(MODEL, { dtype: DTYPE, progress_callback }),
-    t.AutoProcessor.from_pretrained(MODEL),
+    t.SiglipVisionModel.from_pretrained(MODEL, { dtype: DTYPE, revision: REVISION, progress_callback }),
+    t.AutoProcessor.from_pretrained(MODEL, { revision: REVISION }),
   ]);
   return { model, processor, RawImage: t.RawImage };
 }
