@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.1',
+    date: '2026-12-16',
+    title: 'Bilder reparieren sich selbst',
+    changes: [
+      'Hat Safari nach dem Zuklappen des Macs Bilder verloren, lädt die App sie jetzt von selbst neu, ohne dass du die Seite neu laden musst.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-14',
     title: 'Besser freistellen und nachbessern',

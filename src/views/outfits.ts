@@ -1,5 +1,6 @@
 import { db, deleteOutfit, type Outfit } from '../db';
 import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, isoDate, fmtDate } from '../ui';
+import { imgSrc } from '../heal';
 import { outfitThumb, sticker } from '../pickers';
 
 export async function outfitsView(root: HTMLElement) {
@@ -69,7 +70,7 @@ export async function openOutfit(o: Outfit) {
 
   const close = modal(
     h('div', { class: 'outfit-detail' },
-      h('img', { class: `outfit-detail-img ${o.type === 'photo' ? 'is-photo' : ''}`, src: blobUrl(o.photo ?? o.thumbnail), alt: o.name }),
+      h('img', { class: `outfit-detail-img ${o.type === 'photo' ? 'is-photo' : ''}`, src: blobUrl(o.photo ?? o.thumbnail), 'data-src': imgSrc('outfits', o.id, o.photo ? 'photo' : 'thumbnail'), alt: o.name }),
       h('div', { class: 'outfit-detail-side' },
         h('h2', null, o.name || 'Ohne Namen'),
         h('p', { class: 'muted' },

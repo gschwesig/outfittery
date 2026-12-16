@@ -1,14 +1,16 @@
 import { db, CATEGORIES, type Item, type Outfit } from './db';
 import { h, fill, blobUrl, modal, chips, emptyState } from './ui';
+import { imgSrc } from './heal';
 
 export function sticker(item: Item, cls = '') {
-  return h('img', { class: `sticker ${cls}`, src: blobUrl(item.image), alt: item.name || 'Teil', draggable: 'false' });
+  return h('img', { class: `sticker ${cls}`, src: blobUrl(item.image), 'data-src': imgSrc('items', item.id, 'image'), alt: item.name || 'Teil', draggable: 'false' });
 }
 
 export function outfitThumb(o: Outfit) {
   return h('img', {
     class: `outfit-thumb ${o.type === 'photo' ? 'is-photo' : ''}`,
     src: blobUrl(o.thumbnail),
+    'data-src': imgSrc('outfits', o.id, 'thumbnail'),
     alt: o.name || 'Outfit',
     draggable: 'false',
   });

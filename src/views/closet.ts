@@ -1,5 +1,6 @@
 import { db, CATEGORIES, categoryLabel, deleteItem, wearStats, type Item } from '../db';
 import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney } from '../ui';
+import { imgSrc } from '../heal';
 import { sticker } from '../pickers';
 import { cutout, autoCropBox, loadBitmap } from '../images';
 import { editCutout } from '../cutout-editor';
@@ -99,7 +100,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
     tags: h('input', { value: item.tags.join(', '), placeholder: 'sommer, büro' }),
   };
   let useOriginal = false;
-  const img = h('img', { class: 'sticker sticker-lg', src: blobUrl(item.image), alt: item.name });
+  const img = h('img', { class: 'sticker sticker-lg', src: blobUrl(item.image), 'data-src': imgSrc('items', item.id, 'image'), alt: item.name });
   let changed = false;
   const touchUp: HTMLButtonElement = h('button', {
     class: 'btn btn-quiet btn-sm', 'data-tour': 'touch-up-item',
@@ -149,6 +150,8 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
                 onclick: (e: Event) => {
                   useOriginal = !useOriginal;
                   img.src = blobUrl(useOriginal ? item.original! : item.image);
+                  img.dataset.src = imgSrc('items', item.id, useOriginal ? 'original' : 'image');
+                  delete img.dataset.healed;
                   img.classList.toggle('sticker', !useOriginal);
                   (e.target as HTMLElement).textContent = useOriginal ? 'Freigestellt zeigen' : 'Original zeigen';
                 },

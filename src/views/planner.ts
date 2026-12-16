@@ -1,5 +1,6 @@
 import { db, type Plan } from '../db';
 import { h, fill, svg, icons, blobUrl, isoDate, parseIso, addDays, today, fmtDate, toast } from '../ui';
+import { imgSrc } from '../heal';
 import { pickOutfit, sticker, outfitThumb } from '../pickers';
 import { weatherByDate } from '../weather';
 import { openOutfit } from './outfits';
@@ -75,7 +76,7 @@ export async function plannerView(root: HTMLElement, _p: Record<string, string>,
       fill(body, 
         h('div', { class: 'plan-card' },
           h('button', { class: 'plan-img', onclick: () => openOutfit(outfit), 'aria-label': 'Outfit öffnen' },
-            h('img', { class: outfit.type === 'photo' ? 'is-photo' : '', src: blobUrl(outfit.photo ?? outfit.thumbnail), alt: outfit.name }),
+            h('img', { class: outfit.type === 'photo' ? 'is-photo' : '', src: blobUrl(outfit.photo ?? outfit.thumbnail), 'data-src': imgSrc('outfits', outfit.id, outfit.photo ? 'photo' : 'thumbnail'), alt: outfit.name }),
             outfit.type === 'photo' && items.length
               ? h('div', { class: 'plan-items' }, items.slice(0, 6).map((i) => h('div', { class: 'plan-item' }, sticker(i!))))
               : null,

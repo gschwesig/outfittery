@@ -18,6 +18,7 @@ import { backupDue, backupButton, snoozeBackup } from './backup';
 import { db } from './db';
 import { maybeShowOnboarding } from './onboarding';
 import { maybeShowNews, markVersionSeen } from './news';
+import { installImageHealing } from './heal';
 
 export type View = (root: HTMLElement, params: Record<string, string>, query: URLSearchParams) => void | (() => void) | Promise<void | (() => void)>;
 
@@ -110,6 +111,7 @@ async function showBackupReminder(root: HTMLElement) {
   root.prepend(banner);
 }
 
+installImageHealing();
 window.addEventListener('hashchange', render);
 render()
   .then(maybeShowOnboarding)
