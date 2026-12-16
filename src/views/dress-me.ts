@@ -1,6 +1,6 @@
 import { db, type Category, type Item } from '../db';
 import { h, fill, svg, icons, chips, emptyState } from '../ui';
-import { sticker } from '../pickers';
+import { sticker, wishBadge } from '../pickers';
 
 interface RowDef { id: string; label: string; cats: Category[] }
 
@@ -22,6 +22,8 @@ interface RowState { def: RowDef; items: Item[]; index: number; pinned: boolean 
 
 export async function dressMeView(root: HTMLElement) {
   const all = await db.items.toArray();
+  const hasWishes = all.some((i) => i.wish);
+  let withWishes = hasWishes && sessionStorage.getItem('dressme-wishes') === '1';
   let preset = sessionStorage.getItem('dressme-preset') ?? '3';
   let withExtra = sessionStorage.getItem('dressme-extra') === '1';
   let color = '';
@@ -34,7 +36,7 @@ export async function dressMeView(root: HTMLElement) {
   const controls = h('div', { class: 'dm-controls' });
 
   const pool = (def: RowDef) =>
-    all.filter((i) => def.cats.includes(i.category) && (!color || i.color.trim().toLowerCase() === color) && (!tag || i.tags.includes(tag)));
+    all.filter((i) => (withWishes || !i.wish) && def.cats.includes(i.category) && (!color || i.color.trim().toLowerCase() === color) && (!tag || i.tags.includes(tag)));
 
   function build() {
     const ids = [...PRESETS[preset], ...(withExtra ? ['extra'] : [])];
@@ -64,6 +66,7 @@ export async function dressMeView(root: HTMLElement) {
       h('div', { class: 'dm-control' }, h('span', { class: 'muted' }, 'Reihen'),
         chips([{ id: '2', label: '2' }, { id: '3', label: '3' }, { id: '4', label: '4' }], preset, (p) => { preset = p; sessionStorage.setItem('dressme-preset', p); build(); })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: withExtra, onchange: (e: Event) => { withExtra = (e.target as HTMLInputElement).checked; sessionStorage.setItem('dressme-extra', withExtra ? '1' : '0'); build(); } }), 'Tasche & Accessoires'),
+      hasWishes ? h('label', { class: 'check', 'data-tour': 'dm-wishes' }, h('input', { type: 'checkbox', checked: withWishes, onchange: (e: Event) => { withWishes = (e.target as HTMLInputElement).checked; sessionStorage.setItem('dressme-wishes', withWishes ? '1' : '0'); build(); } }), 'Wunschliste') : null,
       colors.length ? h('label', { class: 'select-inline' }, 'Farbe',
         h('select', { onchange: (e: Event) => { color = (e.target as HTMLSelectElement).value; build(); } },
           h('option', { value: '' }, 'alle'), colors.map((c) => h('option', { value: c, selected: c === color }, c)))) : null,
@@ -87,7 +90,7 @@ export async function dressMeView(root: HTMLElement) {
           h('button', { class: 'dm-arrow', 'aria-label': 'Vorheriges', disabled: r.pinned || n < 2, onclick: () => step(-1) }, svg(icons.left)),
           h('div', { class: 'dm-track', onpointerdown: (e: PointerEvent) => swipeStart(e), onpointerup: (e: PointerEvent) => swipeEnd(e, step) },
             n > 2 ? h('button', { class: 'dm-side', tabindex: '-1', onclick: () => Date.now() - lastSwipe > 300 && step(-1) }, sticker(at(-1))) : h('span', { class: 'dm-side' }),
-            h('div', { class: 'dm-main' }, sticker(at(0))),
+            h('div', { class: 'dm-main' }, sticker(at(0)), wishBadge(at(0))),
             n > 1 ? h('button', { class: 'dm-side', tabindex: '-1', onclick: () => Date.now() - lastSwipe > 300 && step(1) }, sticker(at(1))) : h('span', { class: 'dm-side' }),
           ),
           h('button', { class: 'dm-arrow', 'aria-label': 'Nächstes', disabled: r.pinned || n < 2, onclick: () => step(1) }, svg(icons.right)),
@@ -133,7 +136,7 @@ export async function dressMeView(root: HTMLElement) {
       ),
     ),
     controls,
-    all.length ? rowsBox : emptyState('Noch nichts zum Mischen', 'Füge zuerst ein paar Teile zu deinem Schrank hinzu.', h('a', { class: 'btn btn-primary', href: '#/schrank/neu' }, 'Teile hinzufügen')),
+    all.some((i) => !i.wish) || withWishes ? rowsBox : emptyState('Noch nichts zum Mischen', 'Füge zuerst ein paar Teile zu deinem Schrank hinzu.', h('a', { class: 'btn btn-primary', href: '#/schrank/neu' }, 'Teile hinzufügen')),
   );
   build();
   return () => window.removeEventListener('keydown', onKey);

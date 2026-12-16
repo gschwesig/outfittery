@@ -3,8 +3,8 @@ import '@fontsource/pt-serif/latin-700.css';
 import '@fontsource/pt-serif/latin-400-italic.css';
 import './styles.css';
 import { h, svg, icons } from './ui';
-import { closetView } from './views/closet';
-import { addItemsView } from './views/add-items';
+import { closetView, wishlistView } from './views/closet';
+import { addItemsView, addWishesView } from './views/add-items';
 import { outfitsView } from './views/outfits';
 import { photoOutfitView } from './views/photo-outfit';
 import { canvasView } from './canvas/editor';
@@ -25,6 +25,8 @@ export type View = (root: HTMLElement, params: Record<string, string>, query: UR
 const routes: [RegExp, View, string][] = [
   [/^\/schrank$/, closetView, 'schrank'],
   [/^\/schrank\/neu$/, addItemsView, 'schrank'],
+  [/^\/wunschliste$/, wishlistView, 'wunschliste'],
+  [/^\/wunschliste\/neu$/, addWishesView, 'wunschliste'],
   [/^\/outfits$/, outfitsView, 'outfits'],
   [/^\/canvas(?:\/(?<id>\d+))?$/, canvasView, 'outfits'],
   [/^\/foto-outfit(?:\/(?<id>\d+))?$/, photoOutfitView, 'outfits'],
@@ -39,6 +41,7 @@ const routes: [RegExp, View, string][] = [
 
 const nav = [
   { id: 'schrank', label: 'Schrank', icon: icons.closet },
+  { id: 'wunschliste', label: 'Wunschliste', short: 'Wünsche', icon: icons.wish },
   { id: 'outfits', label: 'Outfits', icon: icons.outfits },
   { id: 'dress-me', label: 'Dress Me', icon: icons.shuffle },
   { id: 'planer', label: 'Planer', icon: icons.planner },
@@ -48,8 +51,11 @@ const nav = [
 
 const app = document.getElementById('app')!;
 const navLinks = new Map<string, HTMLAnchorElement>();
-const link = (n: { id: string; label: string; icon: string }) => {
-  const a = h('a', { href: `#/${n.id}`, class: 'nav-link', 'aria-label': n.label, title: n.label }, svg(n.icon), h('span', null, n.label));
+const link = (n: { id: string; label: string; short?: string; icon: string }) => {
+  const label = n.short
+    ? [h('span', { class: 'nav-long' }, n.label), h('span', { class: 'nav-short' }, n.short)]
+    : h('span', null, n.label);
+  const a = h('a', { href: `#/${n.id}`, class: 'nav-link', 'aria-label': n.label, title: n.label }, svg(n.icon), label);
   navLinks.set(n.id, a);
   return a;
 };

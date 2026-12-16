@@ -1,14 +1,19 @@
 import { db, CATEGORIES, categoryLabel, deleteItem, wearStats, type Item } from '../db';
-import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney } from '../ui';
+import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney, today } from '../ui';
 import { imgSrc } from '../heal';
 import { sticker } from '../pickers';
 import { cutout, autoCropBox, loadBitmap } from '../images';
 import { editCutout } from '../cutout-editor';
 
-export async function closetView(root: HTMLElement, _p: Record<string, string>, query: URLSearchParams) {
+export const wishlistView = (root: HTMLElement, p: Record<string, string>, query: URLSearchParams) =>
+  closetView(root, p, query, true);
+
+export async function closetView(root: HTMLElement, _p: Record<string, string>, query: URLSearchParams, wish = false) {
   let cat = query.get('kategorie') ?? 'alle';
   let q = '';
-  const [items, stats] = await Promise.all([db.items.orderBy('createdAt').reverse().toArray(), wearStats()]);
+  const [all, stats] = await Promise.all([db.items.orderBy('createdAt').reverse().toArray(), wearStats()]);
+  const items = all.filter((i) => !!i.wish === wish);
+  const base = wish ? '#/wunschliste' : '#/schrank';
 
   const grid = h('div', { class: 'closet-grid' });
   const filters = h('div');
@@ -34,11 +39,17 @@ export async function closetView(root: HTMLElement, _p: Record<string, string>, 
     );
     if (!items.length) {
       fill(grid, 
-        emptyState(
-          'Dein Schrank ist noch leer',
-          'Lade Fotos von Kleidung, Schuhen und Accessoires hoch. Der Hintergrund wird automatisch entfernt.',
-          h('a', { class: 'btn btn-primary', href: '#/schrank/neu' }, 'Erste Teile hinzufügen'),
-        ),
+        wish
+          ? emptyState(
+              'Deine Wunschliste ist noch leer',
+              'Sammle hier Teile, die du dir kaufen möchtest: Produktbild im Shop kopieren, hier einfügen und den Link dazu. In Dress Me und im Outfit-Editor siehst du dann, womit du sie kombinieren kannst.',
+              h('a', { class: 'btn btn-primary', href: `${base}/neu` }, 'Ersten Wunsch hinzufügen'),
+            )
+          : emptyState(
+              'Dein Schrank ist noch leer',
+              'Lade Fotos von Kleidung, Schuhen und Accessoires hoch. Der Hintergrund wird automatisch entfernt.',
+              h('a', { class: 'btn btn-primary', href: `${base}/neu` }, 'Erste Teile hinzufügen'),
+            ),
       );
       return;
     }
@@ -60,7 +71,7 @@ export async function closetView(root: HTMLElement, _p: Record<string, string>, 
     h(
       'header',
       { class: 'page-head' },
-      h('h1', null, 'Schrank'),
+      h('h1', null, wish ? 'Wunschliste' : 'Schrank'),
       h(
         'div',
         { class: 'page-actions' },
@@ -71,11 +82,11 @@ export async function closetView(root: HTMLElement, _p: Record<string, string>, 
           h('input', {
             type: 'search',
             placeholder: 'Name, Marke, Farbe, Tag',
-            'aria-label': 'Schrank durchsuchen',
+            'aria-label': wish ? 'Wunschliste durchsuchen' : 'Schrank durchsuchen',
             oninput: (e: Event) => { q = (e.target as HTMLInputElement).value; draw(); },
           }),
         ),
-        h('a', { class: 'btn btn-primary', href: '#/schrank/neu' }, svg(icons.plus), 'Teile hinzufügen'),
+        h('a', { class: 'btn btn-primary', href: `${base}/neu` }, svg(icons.plus), wish ? 'Wunsch hinzufügen' : 'Teile hinzufügen'),
       ),
     ),
     filters,
@@ -98,6 +109,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
     price: h('input', { type: 'number', min: '0', step: '0.01', value: item.price ?? '', placeholder: '0' }),
     purchaseDate: h('input', { type: 'date', value: item.purchaseDate ?? '' }),
     tags: h('input', { value: item.tags.join(', '), placeholder: 'sommer, büro' }),
+    link: h('input', { type: 'url', value: item.link ?? '', placeholder: 'https://…' }),
   };
   let useOriginal = false;
   const img = h('img', { class: 'sticker sticker-lg', src: blobUrl(item.image), 'data-src': imgSrc('items', item.id, 'image'), alt: item.name });
@@ -134,6 +146,23 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
     },
   }, svg(icons.edit), 'Nachbessern');
 
+  const save = async (extra: Partial<Item> = {}) => {
+    const price = parseFloat(f.price.value);
+    await db.items.update(item.id!, {
+      name: f.name.value.trim(),
+      category: f.category.value as Item['category'],
+      color: f.color.value.trim(),
+      brand: f.brand.value.trim(),
+      price: Number.isFinite(price) ? price : undefined,
+      purchaseDate: f.purchaseDate.value || undefined,
+      tags: parseTags(f.tags.value),
+      link: f.link.value.trim() || undefined,
+      ...extra,
+    });
+    close();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
+
   const close = modal(
     h(
       'div',
@@ -165,7 +194,11 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
         'div',
         { class: 'item-detail-form' },
         h('h2', null, item.name || categoryLabel(item.category)),
-        h(
+        item.wish
+          ? h('p', { class: 'muted' },
+              `Auf der Wunschliste, in ${outfitCount} ${outfitCount === 1 ? 'Outfit' : 'Outfits'} eingeplant.`,
+              item.link ? [' ', h('a', { href: item.link, target: '_blank', rel: 'noopener' }, 'Zum Shop')] : null)
+          : h(
           'p',
           { class: 'muted' },
           `In ${outfitCount} ${outfitCount === 1 ? 'Outfit' : 'Outfits'}, ${worn}-mal getragen` +
@@ -175,8 +208,9 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
         h('div', { class: 'form-grid' },
           field('Name', f.name), field('Kategorie', f.category),
           field('Farbe', f.color), field('Marke', f.brand),
-          field('Preis (€)', f.price), field('Gekauft am', f.purchaseDate),
+          field('Preis (€)', f.price), item.wish ? null : field('Gekauft am', f.purchaseDate),
           field('Tags, mit Komma getrennt', f.tags, true),
+          item.wish || item.link ? field('Link zum Shop', f.link, true) : null,
         ),
         h(
           'div',
@@ -188,7 +222,7 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
               onclick: async () => {
                 const ok = await confirmDialog(
                   'Teil löschen?',
-                  `„${item.name || categoryLabel(item.category)}“ wird aus dem Schrank und aus allen Outfits entfernt.`,
+                  `„${item.name || categoryLabel(item.category)}“ wird ${item.wish ? 'von der Wunschliste' : 'aus dem Schrank'} und aus allen Outfits entfernt.`,
                   'Löschen',
                 );
                 if (!ok) return;
@@ -200,27 +234,18 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
             },
             svg(icons.trash), 'Löschen',
           ),
-          h(
-            'button',
-            {
-              class: 'btn btn-primary',
-              onclick: async () => {
-                const price = parseFloat(f.price.value);
-                await db.items.update(item.id!, {
-                  name: f.name.value.trim(),
-                  category: f.category.value as Item['category'],
-                  color: f.color.value.trim(),
-                  brand: f.brand.value.trim(),
-                  price: Number.isFinite(price) ? price : undefined,
-                  purchaseDate: f.purchaseDate.value || undefined,
-                  tags: parseTags(f.tags.value),
-                });
-                close();
-                toast('Änderungen gespeichert');
-                window.dispatchEvent(new HashChangeEvent('hashchange'));
-              },
-            },
-            'Änderungen speichern',
+          h('div', { class: 'row-end' },
+            item.wish
+              ? h('button', {
+                  class: 'btn', 'data-tour': 'bought',
+                  onclick: async () => {
+                    // Dexie removes a property that is updated to undefined
+                    await save({ wish: undefined, purchaseDate: f.purchaseDate.value || today() });
+                    toast('Jetzt in deinem Schrank');
+                  },
+                }, svg(icons.bag), 'Gekauft')
+              : null,
+            h('button', { class: 'btn btn-primary', onclick: async () => { await save(); toast('Änderungen gespeichert'); } }, 'Änderungen speichern'),
           ),
         ),
       ),

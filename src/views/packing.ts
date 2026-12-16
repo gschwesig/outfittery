@@ -1,6 +1,6 @@
 import { db, categoryLabel, CATEGORIES } from '../db';
 import { h, fill, svg, icons, chips, emptyState } from '../ui';
-import { sticker } from '../pickers';
+import { sticker, wishBadge } from '../pickers';
 
 export async function packingView(root: HTMLElement, params: Record<string, string>) {
   const id = Number(params.id);
@@ -45,7 +45,7 @@ export async function packingView(root: HTMLElement, params: Record<string, stri
               } }),
               h('div', { class: 'pack-img' }, sticker(i)),
               h('div', null,
-                h('strong', null, i.name || categoryLabel(i.category)),
+                h('strong', null, i.name || categoryLabel(i.category), ' ', wishBadge(i, 'noch kaufen')),
                 h('span', { class: 'muted' }, `${categoryLabel(i.category)}, in ${uses.get(i.id!)} ${uses.get(i.id!) === 1 ? 'Outfit' : 'Outfits'}`)),
             ))
         : [items.length

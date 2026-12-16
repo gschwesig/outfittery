@@ -3,6 +3,7 @@ import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch } from '../ui';
 import { prepareItemImage, type Box } from '../images';
 import { editCutout } from '../cutout-editor';
 import { field } from './closet';
+import { onPaste, pasteButton, pasteFromClipboard, looksLikeUrl, type Pasted } from '../clipboard';
 
 interface Entry {
   file: File;
@@ -19,12 +20,17 @@ interface Entry {
   brand: string;
   price: string;
   tags: string;
+  link: string;
   error?: string;
   el: HTMLElement;
 }
 
-export function addItemsView(root: HTMLElement) {
+export const addWishesView = (root: HTMLElement) => addItemsView(root, {}, new URLSearchParams(), true);
+
+export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?: URLSearchParams, wish = false) {
+  const base = wish ? '#/wunschliste' : '#/schrank';
   const entries: Entry[] = [];
+  let pendingLink = '';
   let running = false;
   let alive = true;
   let lastCategory: Category = 'oberteile';
@@ -53,6 +59,7 @@ export function addItemsView(root: HTMLElement) {
       svg(icons.camera, 'icon icon-lg'), h('strong', null, 'Foto aufnehmen'), h('span', null, 'Teil hinlegen oder aufhängen, dann fotografieren')),
     h('button', { class: 'big-btn', onclick: () => input.click() },
       svg(icons.gallery, 'icon icon-lg'), h('strong', null, 'Aus Fotos wählen'), h('span', null, 'Mehrere auf einmal möglich')),
+    pasteButton(pasted, wish ? 'Kopiertes Produktbild oder Link aus dem Shop' : 'Kopiertes Bild, z. B. ein Motiv aus Fotos'),
     h('p', { class: 'muted touch-pick-note' }, 'Der Hintergrund wird automatisch entfernt. Bilder, die schon ausgeschnitten sind, bleiben unverändert.'),
   );
 
@@ -61,8 +68,8 @@ export function addItemsView(root: HTMLElement) {
     { class: 'dropzone', tabindex: '0', role: 'button', onclick: () => input.click(),
       onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } } },
     svg(icons.camera, 'icon icon-xl'),
-    h('strong', null, 'Fotos auswählen oder hierher ziehen'),
-    h('span', { class: 'muted' }, 'Mehrere auf einmal möglich. Im Auswahldialog findest du links auch deine Fotos-Mediathek. Bilder mit transparentem Hintergrund (Sticker) bleiben, wie sie sind; bei allen anderen wird der Hintergrund entfernt.'),
+    h('strong', null, wish ? 'Bild einfügen (⌘V), auswählen oder hierher ziehen' : 'Fotos auswählen, hierher ziehen oder mit ⌘V einfügen'),
+    h('span', { class: 'muted' }, wish ? 'Im Shop mit Rechtsklick „Bild kopieren“, dann hier einfügen. Einen kopierten Link fügst du genauso ein, er landet beim zuletzt hinzugefügten Teil. ' : '', 'Mehrere auf einmal möglich. Im Auswahldialog findest du links auch deine Fotos-Mediathek. Bilder mit transparentem Hintergrund (Sticker) bleiben, wie sie sind; bei allen anderen wird der Hintergrund entfernt.'),
   );
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
@@ -72,13 +79,29 @@ export function addItemsView(root: HTMLElement) {
     addFiles([...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/')));
   });
 
+  /** Pasted images become entries; a pasted link goes to the newest entry without one, or waits for the next. */
+  function pasted(p: Pasted) {
+    if (p.files.length) addFiles(p.files);
+    if (wish && looksLikeUrl(p.text)) {
+      const target = [...entries].reverse().find((e) => !e.link);
+      if (target) {
+        target.link = p.text;
+        if (target.state === 'fertig' || target.state === 'fehler') drawEntry(target);
+      } else pendingLink = p.text;
+      toast('Link übernommen');
+    } else if (!p.files.length) {
+      toast(wish ? 'In der Zwischenablage ist weder ein Bild noch ein Link.' : 'In der Zwischenablage ist kein Bild.', 'error');
+    }
+  }
+
   function addFiles(files: File[]) {
     for (const file of files) {
       const entry: Entry = {
         file, state: 'wartet', progress: 'Wartet', useOriginal: false,
-        name: '', category: lastCategory, color: '', brand: '', price: '', tags: '',
+        name: '', category: lastCategory, color: '', brand: '', price: '', tags: '', link: pendingLink,
         el: h('article', { class: 'add-card' }),
       };
+      pendingLink = '';
       entries.push(entry);
       list.append(entry.el);
       drawEntry(entry);
@@ -132,7 +155,7 @@ export function addItemsView(root: HTMLElement) {
     }
 
     const shown = e.useOriginal ? e.original ?? e.file : e.image!;
-    const bind = (key: 'name' | 'color' | 'brand' | 'price' | 'tags', input: HTMLInputElement) => {
+    const bind = (key: 'name' | 'color' | 'brand' | 'price' | 'tags' | 'link', input: HTMLInputElement) => {
       input.value = e[key];
       input.addEventListener('input', () => { e[key] = input.value; });
       return input;
@@ -175,6 +198,7 @@ export function addItemsView(root: HTMLElement) {
           field('Marke', bind('brand', h('input', { placeholder: 'optional' }))),
           field('Preis (€)', bind('price', h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'optional' }))),
           field('Tags', bind('tags', h('input', { placeholder: 'sommer, büro' }))),
+          wish ? field('Link zum Shop', bind('link', h('input', { type: 'url', placeholder: 'https://…' })), true) : null,
         ),
       ),
       remove,
@@ -207,22 +231,27 @@ export function addItemsView(root: HTMLElement) {
           brand: e.brand.trim(),
           price: Number.isFinite(price) ? price : undefined,
           tags: parseTags(e.tags),
+          link: e.link.trim() || undefined,
+          wish: wish || undefined,
           createdAt: now + i,
         };
       }),
     );
     for (const e of ready) { entries.splice(entries.indexOf(e), 1); e.el.remove(); }
     toast(`${ready.length} ${ready.length === 1 ? 'Teil' : 'Teile'} gespeichert`);
-    if (!entries.length) location.hash = '#/schrank';
+    if (!entries.length) location.hash = base;
     else drawSaveBar();
   }
 
   root.append(
     h('header', { class: 'page-head' },
-      h('div', null, h('a', { class: 'back', href: '#/schrank' }, svg(icons.left), 'Schrank'), h('h1', null, 'Teile hinzufügen')),
+      h('div', null, h('a', { class: 'back', href: base }, svg(icons.left), wish ? 'Wunschliste' : 'Schrank'), h('h1', null, wish ? 'Wünsche hinzufügen' : 'Teile hinzufügen')),
+      isTouch() ? null : h('div', { class: 'page-actions' },
+        h('button', { class: 'btn', 'data-tour': 'paste', onclick: () => pasteFromClipboard(pasted) }, svg(icons.paste), 'Einfügen')),
     ),
     isTouch() ? touchPick : drop, input, camera, list, saveBar,
   );
 
-  return () => { alive = false; };
+  const stopPaste = onPaste(pasted);
+  return () => { alive = false; stopPaste(); };
 }

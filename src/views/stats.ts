@@ -1,9 +1,10 @@
-import { db, CATEGORIES, categoryLabel, wearStats, type Item } from '../db';
+import { db, CATEGORIES, categoryLabel, wearStats, owned, type Item } from '../db';
 import { h, emptyState, fmtMoney, fmtDate, isoDate, addDays } from '../ui';
 import { sticker } from '../pickers';
 
 export async function statsView(root: HTMLElement) {
-  const [items, outfits, stats] = await Promise.all([db.items.toArray(), db.outfits.toArray(), wearStats()]);
+  const [all, outfits, stats] = await Promise.all([db.items.toArray(), db.outfits.toArray(), wearStats()]);
+  const items = owned(all);
   root.append(h('header', { class: 'page-head' }, h('h1', null, 'Statistik')));
   if (!items.length) {
     root.append(emptyState('Noch keine Zahlen', 'Sobald dein Schrank gefüllt ist und du Outfits im Planer als getragen markierst, siehst du hier, was du wirklich trägst.',

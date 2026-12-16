@@ -691,3 +691,19 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; }
 .news-meta { font-size: 13px; font-weight: 400; }
 .news-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); }
 .news .row-end { margin-top: 6px; }
+
+/* ---------- Wish list ---------- */
+.wish-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  font-family: var(--body, inherit); font-size: 11px; font-weight: 700; line-height: 1.5; vertical-align: middle; white-space: nowrap;
+}
+.dm-main, .drawer-item { position: relative; }
+.dm-main > .wish-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); }
+.drawer-item > .wish-badge { position: absolute; top: 4px; left: 4px; font-size: 10px; padding: 1px 6px; }
+.drawer-filters { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.drawer-filters .chips { flex: 1; min-width: 0; }
+.nav-short { display: none; }
+@media (max-width: 860px) {
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
+}

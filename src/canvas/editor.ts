@@ -3,7 +3,7 @@ import { db, CATEGORIES, type Item, type Outfit, type CanvasNode } from '../db';
 import { h, fill, svg, icons, blobUrl, toast, chips, parseTags, emptyState, isTouch } from '../ui';
 
 Konva.hitOnDragEnabled = true; // needed for two-finger gestures while dragging
-import { sticker } from '../pickers';
+import { sticker, wishBadge } from '../pickers';
 
 const W = 600;
 const H = 800;
@@ -227,13 +227,18 @@ export async function canvasView(root: HTMLElement, params: Record<string, strin
   // ---------- Drawer with closet ----------
   let cat = 'alle';
   let open = true;
+  const hasWishes = items.some((i) => i.wish);
+  let withWishes = sessionStorage.getItem('canvas-wishes') === '1';
   const drawDrawer = () => {
-    const list = items.filter((i) => cat === 'alle' || i.category === cat);
+    const list = items.filter((i) => (withWishes || !i.wish) && (cat === 'alle' || i.category === cat));
     drawer.classList.toggle('closed', !open);
     fill(drawer, 
       h('button', { class: 'drawer-handle', 'aria-expanded': String(open), onclick: () => { open = !open; drawDrawer(); } },
         svg(open ? icons.down : icons.up), open ? 'Schrank einklappen' : 'Teile hinzufügen'),
-      open ? chips([{ id: 'alle', label: 'Alle' }, ...CATEGORIES], cat, (c) => { cat = c; drawDrawer(); }) : null,
+      open ? h('div', { class: 'drawer-filters' },
+        chips([{ id: 'alle', label: 'Alle' }, ...CATEGORIES], cat, (c) => { cat = c; drawDrawer(); }),
+        hasWishes ? h('label', { class: 'check', 'data-tour': 'canvas-wishes' }, h('input', { type: 'checkbox', checked: withWishes, onchange: (e: Event) => { withWishes = (e.target as HTMLInputElement).checked; sessionStorage.setItem('canvas-wishes', withWishes ? '1' : '0'); drawDrawer(); } }), 'Wunschliste') : null,
+      ) : null,
       open
         ? items.length
           ? h('div', { class: 'drawer-strip' },
@@ -242,7 +247,7 @@ export async function canvasView(root: HTMLElement, params: Record<string, strin
                   class: 'drawer-item', draggable: 'true', title: i.name || 'Teil hinzufügen',
                   onclick: async () => select(await addPiece(i)),
                   ondragstart: (e: DragEvent) => e.dataTransfer?.setData('text/item-id', String(i.id)),
-                }, sticker(i));
+                }, sticker(i), wishBadge(i));
                 return b;
               }))
           : emptyState('Der Schrank ist leer', 'Füge zuerst Teile hinzu.', h('a', { class: 'btn', href: '#/schrank/neu' }, 'Teile hinzufügen'))

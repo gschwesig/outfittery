@@ -30,7 +30,14 @@ export interface Item {
   purchaseDate?: string;
   tags: string[];
   createdAt: number;
+  /** On the wish list: not bought yet. Left out of the closet, statistics and packing. */
+  wish?: boolean;
+  /** Product page in a shop, mostly for wish-list items. */
+  link?: string;
 }
+
+/** Items the user owns (not on the wish list). */
+export const owned = (items: Item[]) => items.filter((i) => !i.wish);
 
 export interface CanvasNode {
   itemId: number;

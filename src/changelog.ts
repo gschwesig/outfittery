@@ -30,6 +30,17 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-16',
+    title: 'Wunschliste und Einfügen',
+    announce: true,
+    changes: [
+      { text: 'Neu: die Wunschliste. Sammle hier Teile, die du dir kaufen möchtest, mit Link zum Shop. Hast du eins gekauft, tippe im Teil auf „Gekauft“, dann wandert es in deinen Schrank.', route: '#/wunschliste', target: '.nav-link[href="#/wunschliste"]' },
+      { text: 'In Dress Me und im Outfit-Editor kannst du die Wunschliste dazunehmen und so ausprobieren, womit du ein neues Teil kombinieren würdest.', route: '#/dress-me', target: ['[data-tour="dm-wishes"]', '.dm-controls'] },
+      { text: 'Bilder lassen sich jetzt einfügen: am Mac mit ⌘V, am iPhone über „Einfügen“. Ein Motiv, das du in Fotos lange gedrückt und kopiert hast, wird direkt übernommen.', route: '#/schrank/neu', target: ['[data-tour="paste"]', '.touch-pick', '.dropzone'] },
+    ],
+  },
+  {
     version: '1.5.1',
     date: '2026-12-16',
     title: 'Bilder reparieren sich selbst',

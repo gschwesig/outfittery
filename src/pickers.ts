@@ -1,9 +1,14 @@
-import { db, CATEGORIES, type Item, type Outfit } from './db';
+import { db, CATEGORIES, owned, type Item, type Outfit } from './db';
 import { h, fill, blobUrl, modal, chips, emptyState } from './ui';
 import { imgSrc } from './heal';
 
 export function sticker(item: Item, cls = '') {
   return h('img', { class: `sticker ${cls}`, src: blobUrl(item.image), 'data-src': imgSrc('items', item.id, 'image'), alt: item.name || 'Teil', draggable: 'false' });
+}
+
+/** A small label on wish-list items, wherever they show up next to owned ones. */
+export function wishBadge(item: Item, text = 'Wunsch') {
+  return item.wish ? h('span', { class: 'wish-badge' }, text) : null;
 }
 
 export function outfitThumb(o: Outfit) {
@@ -18,7 +23,7 @@ export function outfitThumb(o: Outfit) {
 
 /** Pick several items from the closet. Resolves with the chosen ids (or null if closed). */
 export async function pickItems(preselected: number[] = [], title = 'Teile auswählen'): Promise<number[] | null> {
-  const items = await db.items.orderBy('createdAt').reverse().toArray();
+  const items = owned(await db.items.orderBy('createdAt').reverse().toArray());
   const chosen = new Set(preselected);
   let cat: string = 'alle';
   let done = false;

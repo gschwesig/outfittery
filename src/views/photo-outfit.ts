@@ -3,6 +3,7 @@ import { h, fill, svg, icons, blobUrl, toast, parseTags, today, fmtDate, isTouch
 import { resize } from '../images';
 import { pickItems, sticker } from '../pickers';
 import { field } from './closet';
+import { onPaste, pasteButton, type Pasted } from '../clipboard';
 
 export async function photoOutfitView(root: HTMLElement, params: Record<string, string>, query: URLSearchParams) {
   const existing = params.id ? await db.outfits.get(Number(params.id)) : undefined;
@@ -35,6 +36,13 @@ export async function photoOutfitView(root: HTMLElement, params: Record<string, 
     },
   });
 
+  const pasted = async (p: Pasted) => {
+    const f = p.files[0];
+    if (!f) { toast('In der Zwischenablage ist kein Bild.', 'error'); return; }
+    photo = await resize(f, 1800, 'image/jpeg', 0.88);
+    drawPhoto();
+  };
+
   const drawPhoto = () => {
     if (!photo && isTouch()) {
       fill(photoBox,
@@ -42,7 +50,8 @@ export async function photoOutfitView(root: HTMLElement, params: Record<string, 
           h('button', { class: 'big-btn big-btn-primary', onclick: () => camera.click() },
             svg(icons.camera, 'icon icon-lg'), h('strong', null, 'Foto aufnehmen'), h('span', null, 'Zum Beispiel ein Spiegel-Selfie')),
           h('button', { class: 'big-btn', onclick: () => input.click() },
-            svg(icons.gallery, 'icon icon-lg'), h('strong', null, 'Aus Fotos wählen'), h('span', null, 'Ein Ganzkörperfoto von dir im Outfit'))));
+            svg(icons.gallery, 'icon icon-lg'), h('strong', null, 'Aus Fotos wählen'), h('span', null, 'Ein Ganzkörperfoto von dir im Outfit')),
+          pasteButton(pasted, 'Ein kopiertes Foto, z. B. eine Outfit-Inspiration')));
       return;
     }
     fill(photoBox, 
@@ -51,7 +60,7 @@ export async function photoOutfitView(root: HTMLElement, params: Record<string, 
         : h('div', { class: 'dropzone dropzone-tall', role: 'button', tabindex: '0', onclick: () => input.click(),
             onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') input.click(); } },
             svg(icons.camera, 'icon icon-xl'), h('strong', null, 'Foto von dir im Outfit wählen'),
-            h('span', { class: 'muted' }, 'Am besten ein Ganzkörperfoto, z. B. ein Spiegel-Selfie.')),
+            h('span', { class: 'muted' }, 'Am besten ein Ganzkörperfoto, z. B. ein Spiegel-Selfie. Ein kopiertes Bild fügst du mit ⌘V ein.')),
       photo ? h('button', { class: 'btn btn-sm photo-change', onclick: () => { if (isTouch()) { photo = undefined; drawPhoto(); } else input.click(); } }, 'Anderes Foto') : null,
     );
   };
@@ -122,4 +131,5 @@ export async function photoOutfitView(root: HTMLElement, params: Record<string, 
   );
   drawPhoto();
   drawLinked();
+  return onPaste(pasted);
 }
