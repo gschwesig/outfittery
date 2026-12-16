@@ -30,6 +30,16 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-16',
+    title: 'Die App erkennt deine Teile',
+    announce: true,
+    changes: [
+      { text: 'Beim Hinzufügen erkennt die App jetzt, was du fotografiert hast, und schlägt Kategorie, Farbe und einen Namen vor, zum Beispiel „Blaue Bluse“. Liegt sie daneben, tippe auf eine der Alternativen oder ändere die Felder einfach.', route: '#/schrank/neu', target: ['.touch-pick', '.dropzone'] },
+      { text: 'Die Erkennung läuft auf deinem Gerät, deine Fotos bleiben bei dir. Beim ersten Mal lädt sie einmalig ein Modell (etwa 60 MB). Abschalten kannst du sie hier.', route: '#/einstellungen', target: '[data-tour="recognize"]' },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-16',
     title: 'Wunschliste und Einfügen',

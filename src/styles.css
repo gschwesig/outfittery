@@ -707,3 +707,8 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; }
   .nav-long { display: none; }
   .nav-short { display: inline; }
 }
+
+/* ---------- Recognition ---------- */
+.recognized { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.recognized .chip-note { color: var(--muted); font-size: 12px; }
+.recognized .chip.on .chip-note { color: inherit; opacity: 0.75; }

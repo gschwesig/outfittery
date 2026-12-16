@@ -8,6 +8,7 @@ import { RELEASES } from '../changelog';
 
 export async function settingsView(root: HTMLElement) {
   const place = await getSetting<Place | null>('place', null);
+  const recognizeOn = await getSetting<boolean>('recognize', true);
   const persisted = (await navigator.storage?.persisted?.()) ?? false;
   const est = await navigator.storage?.estimate?.();
   const usedMb = est?.usage ? Math.round(est.usage / 1024 / 1024) : null;
@@ -75,6 +76,17 @@ export async function settingsView(root: HTMLElement) {
         }
       } }, placeInput, h('button', { class: 'btn', type: 'submit' }, 'Ort speichern')),
       placeNote,
+    ),
+    h('section', { class: 'panel settings-panel', 'data-tour': 'recognize' },
+      h('h2', null, 'Teile automatisch erkennen'),
+      h('p', null, 'Beim Hinzufügen schlägt die App Kategorie, Farbe und Namen vor, zum Beispiel „Blaue Bluse“. Das passiert auf deinem Gerät: Die Fotos werden nirgends hingeschickt. Beim ersten Mal wird dafür einmalig ein Modell geladen (etwa 60 MB).'),
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: recognizeOn, onchange: async (e: Event) => {
+          const on = (e.target as HTMLInputElement).checked;
+          await setSetting('recognize', on);
+          toast(on ? 'Erkennung an' : 'Erkennung aus');
+        } }),
+        'Vorschläge beim Hinzufügen'),
     ),
     h('section', { class: 'panel settings-panel', 'data-tour': 'backup' },
       h('h2', null, 'Backup'),

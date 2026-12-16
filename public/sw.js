@@ -8,7 +8,8 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MODEL_CACHE).map((k) => caches.delete(k))))
+      // Only our own old caches: the recognition model sits in caches of its library (transformers-…) and must stay.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('outfittery') && k !== CACHE && k !== MODEL_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   ),
 );

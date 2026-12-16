@@ -1,6 +1,8 @@
-import { db, CATEGORIES, categoryLabel, type Category } from '../db';
+import { db, CATEGORIES, categoryLabel, getSetting, type Category } from '../db';
 import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch } from '../ui';
 import { prepareItemImage, type Box } from '../images';
+import type { Recognition } from '../recognize';
+import { suggestName, type Kind } from '../recognize/labels';
 import { editCutout } from '../cutout-editor';
 import { field } from './closet';
 import { onPaste, pasteButton, pasteFromClipboard, looksLikeUrl, type Pasted } from '../clipboard';
@@ -21,6 +23,9 @@ interface Entry {
   price: string;
   tags: string;
   link: string;
+  /** What the recognition suggested; fields still equal to it may follow a different pick. */
+  recognized?: Recognition;
+  kind?: Kind;
   error?: string;
   el: HTMLElement;
 }
@@ -31,6 +36,7 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
   const base = wish ? '#/wunschliste' : '#/schrank';
   const entries: Entry[] = [];
   let pendingLink = '';
+  let recognizedAny = false;
   let running = false;
   let alive = true;
   let lastCategory: Category = 'oberteile';
@@ -125,7 +131,9 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
           const p = e.el.querySelector('.add-progress');
           if (p) p.textContent = e.progress;
         });
-        Object.assign(e, r, { state: 'fertig' });
+        Object.assign(e, r);
+        if (alive && (await getSetting('recognize', true))) await recognizeEntry(e);
+        e.state = 'fertig';
       } catch (err) {
         console.error(err);
         e.state = 'fehler';
@@ -138,6 +146,34 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
     }
     running = false;
   }
+
+  /** Suggest kind, category, colour and name. Failing is fine: the fields just stay empty. */
+  async function recognizeEntry(e: Entry) {
+    try {
+      const { recognize } = await import('../recognize');
+      const r = await recognize(e.image ?? e.file, (label, frac) => {
+        e.progress = frac < 1 ? `${label} ${Math.round(frac * 100)} %` : label;
+        const p = e.el.querySelector('.add-progress');
+        if (p) p.textContent = e.progress;
+      });
+      e.recognized = r;
+      recognizedAny = true;
+      applyKind(e, r.kinds[0]);
+      if (!e.color && r.colour) e.color = r.colour.de;
+    } catch (err) {
+      console.warn('[erkennung]', err);
+    }
+  }
+
+  /** Take a recognised kind: category, and the name unless the user wrote their own. */
+  function applyKind(e: Entry, kind: Kind) {
+    const r = e.recognized!;
+    const oldName = e.kind ? nameFor(e.kind, r) : '';
+    if (!e.name || e.name === oldName) e.name = nameFor(kind, r);
+    e.kind = kind;
+    e.category = kind.cat;
+  }
+  const nameFor = (kind: Kind, r: Recognition) => suggestName(kind, r.colour);
 
   function drawEntry(e: Entry) {
     const remove = h('button', {
@@ -191,6 +227,16 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
         'div',
         { class: 'add-body' },
         e.error ? h('p', { class: 'error' }, e.error) : null,
+        e.recognized && e.kind
+          ? h('div', { class: 'recognized', 'data-tour': 'recognized' },
+              h('span', { class: 'muted' }, 'Erkannt:'),
+              e.recognized.kinds.map((k) =>
+                h('button', {
+                  class: `chip${k === e.kind ? ' on' : ''}`, 'aria-pressed': String(k === e.kind),
+                  onclick: () => { applyKind(e, k); drawEntry(e); },
+                }, k.de, k.cat !== e.kind!.cat ? h('span', { class: 'chip-note' }, ` · ${categoryLabel(k.cat)}`) : null)),
+            )
+          : null,
         h('div', { class: 'form-grid' },
           field('Kategorie', catSel),
           field('Name', bind('name', h('input', { placeholder: categoryLabel(e.category) }))),
@@ -253,5 +299,10 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
   );
 
   const stopPaste = onPaste(pasted);
-  return () => { alive = false; stopPaste(); };
+  return () => {
+    alive = false;
+    stopPaste();
+    // The iPhone keeps little memory for a tab: drop the recognition model once we're done adding.
+    if (recognizedAny) import('../recognize').then((m) => m.releaseRecognizer());
+  };
 }
