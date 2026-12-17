@@ -1,8 +1,8 @@
 import { db, CATEGORIES, categoryLabel, deleteItem, wearStats, type Item } from '../db';
-import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney, today, safeLink } from '../ui';
+import { h, fill, svg, icons, chips, emptyState, modal, toast, confirmDialog, blobUrl, parseTags, fmtDate, fmtMoney, today, safeLink, rotateButtons } from '../ui';
 import { imgSrc } from '../heal';
 import { sticker } from '../pickers';
-import { cutout, autoCropBox, loadBitmap } from '../images';
+import { cutout, autoCropBox, loadBitmap, rotateItem } from '../images';
 import { editCutout } from '../cutout-editor';
 
 export const wishlistView = (root: HTMLElement, p: Record<string, string>, query: URLSearchParams) =>
@@ -188,7 +188,17 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
               'Original zeigen',
             )
           : null,
-        item.original ? touchUp : null,
+        h('div', { class: 'img-tools' },
+          item.original ? touchUp : null,
+          rotateButtons(async (turns) => {
+            const r = await rotateItem(item, turns);
+            await saveRotation(item, r);
+            Object.assign(item, r);
+            img.src = blobUrl(useOriginal ? item.original! : item.image);
+            delete img.dataset.healed;
+            changed = true;
+          }),
+        ),
       ),
       h(
         'div',
@@ -264,6 +274,19 @@ async function saveCutout(item: Item, image: Blob, box: [number, number, number,
     for (const o of outfits) {
       if (!o.canvas) continue;
       const nodes = o.canvas.nodes.map((n) => (n.itemId === item.id ? { ...n, width: n.height * aspect } : n));
+      await db.outfits.update(o.id!, { canvas: { ...o.canvas, nodes } });
+    }
+  });
+}
+
+/** Save a turned item. Collages keep the piece's size and place; only its width and height swap. */
+async function saveRotation(item: Item, r: Pick<Item, 'image' | 'original' | 'box'>) {
+  await db.transaction('rw', [db.items, db.outfits], async () => {
+    await db.items.update(item.id!, r);
+    const outfits = await db.outfits.where('itemIds').equals(item.id!).toArray();
+    for (const o of outfits) {
+      if (!o.canvas) continue;
+      const nodes = o.canvas.nodes.map((n) => (n.itemId === item.id ? { ...n, width: n.height, height: n.width } : n));
       await db.outfits.update(o.id!, { canvas: { ...o.canvas, nodes } });
     }
   });

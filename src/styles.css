@@ -194,6 +194,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 .add-img { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .add-img img { width: 200px; height: 200px; object-fit: contain; }
 .add-img.is-loading img { opacity: 0.45; border-radius: var(--r); object-fit: cover; animation: breathe 1.6s ease-in-out infinite; }
+.rotate-btns { display: inline-flex; gap: 2px; }
+.img-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
 .add-body { padding-top: 4px; }
 .add-body .error { margin-bottom: 10px; }
 .add-progress { font-weight: 700; margin-bottom: 4px; }

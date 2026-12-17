@@ -179,3 +179,38 @@ export async function prepareItemImage(file: Blob, onProgress?: Progress) {
   const { image, box } = await autoCropBox(await cutout(original, onProgress));
   return { image, original, box, wasSticker: false };
 }
+
+/** Rotate by quarter turns: 1 = 90° to the right, -1 = 90° to the left. JPEGs stay JPEGs, everything else becomes PNG. */
+async function rotateBlob(blob: Blob, turns: number): Promise<{ blob: Blob; w: number; h: number }> {
+  const src = await loadBitmap(blob);
+  const { w, h } = dims(src);
+  const q = ((turns % 4) + 4) % 4;
+  const c = document.createElement('canvas');
+  c.width = q % 2 ? h : w;
+  c.height = q % 2 ? w : h;
+  const ctx = c.getContext('2d')!;
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((q * Math.PI) / 2);
+  ctx.drawImage(src, -w / 2, -h / 2);
+  const jpeg = blob.type === 'image/jpeg';
+  return { blob: await canvasToBlob(c, jpeg ? 'image/jpeg' : 'image/png', 0.92), w, h };
+}
+
+/** Where a box ends up after turning a w × h image by quarter turns (see rotateBlob). */
+export function rotateBox([x, y, bw, bh]: Box, w: number, h: number, turns: number): Box {
+  const q = ((turns % 4) + 4) % 4;
+  if (q === 1) return [h - y - bh, x, bh, bw];
+  if (q === 2) return [w - x - bw, h - y - bh, bw, bh];
+  if (q === 3) return [y, w - x - bw, bh, bw];
+  return [x, y, bw, bh];
+}
+
+/** Turn an item's cut-out and original together, so touching up still lines up. */
+export async function rotateItem<T extends { image: Blob; original?: Blob; box?: Box }>(
+  item: T, turns: number,
+): Promise<{ image: Blob; original?: Blob; box?: Box }> {
+  const image = (await rotateBlob(item.image, turns)).blob;
+  if (!item.original) return { image, original: undefined, box: item.box };
+  const o = await rotateBlob(item.original, turns);
+  return { image, original: o.blob, box: item.box && rotateBox(item.box, o.w, o.h, turns) };
+}

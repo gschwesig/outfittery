@@ -30,6 +30,16 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-17',
+    title: 'Teile drehen',
+    announce: true,
+    changes: [
+      { text: 'Liegt ein Teil nach dem Fotografieren quer oder auf dem Kopf, drehe es mit den Pfeilen um 90°, gleich beim Hinzufügen. Danach erkennt die App das Teil neu; was du selbst geändert hast, bleibt.', route: '#/schrank/neu', target: ['[data-tour="rotate"]', '.touch-pick', '.dropzone'] },
+      { text: 'Auch Teile, die schon im Schrank sind, lassen sich drehen: Teil antippen, dann die Pfeile unter dem Bild. In deinen Outfits behält das Teil seinen Platz.', route: '#/schrank', target: ['.closet-card', '.closet-grid'] },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-16',
     title: 'Die App erkennt deine Teile',

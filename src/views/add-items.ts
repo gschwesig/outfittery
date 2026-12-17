@@ -1,6 +1,6 @@
 import { db, CATEGORIES, categoryLabel, getSetting, type Category } from '../db';
-import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch, safeLink } from '../ui';
-import { prepareItemImage, type Box } from '../images';
+import { h, fill, svg, icons, blobUrl, toast, parseTags, isTouch, safeLink, rotateButtons } from '../ui';
+import { prepareItemImage, rotateItem, type Box } from '../images';
 import type { Recognition } from '../recognize';
 import { suggestName, type Kind } from '../recognize/labels';
 import { editCutout } from '../cutout-editor';
@@ -26,6 +26,9 @@ interface Entry {
   /** What the recognition suggested; fields still equal to it may follow a different pick. */
   recognized?: Recognition;
   kind?: Kind;
+  /** Counts recognitions after turning, so only the newest one lands. */
+  recogRun?: number;
+  rerecognizing?: boolean;
   error?: string;
   el: HTMLElement;
 }
@@ -175,6 +178,39 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
   }
   const nameFor = (kind: Kind, r: Recognition) => suggestName(kind, r.colour);
 
+  /**
+   * Recognise again after turning: a sideways photo is often recognised wrongly. Fields the user changed stay;
+   * only those still showing the old suggestion follow the new one.
+   */
+  async function rerecognize(e: Entry) {
+    if (!e.image || !(await getSetting('recognize', true))) return;
+    const run = (e.recogRun = (e.recogRun ?? 0) + 1);
+    e.rerecognizing = true;
+    drawEntry(e);
+    try {
+      const { recognize } = await import('../recognize');
+      const r = await recognize(e.image);
+      if (!alive || run !== e.recogRun || !entries.includes(e)) return;
+      const prev = e.recognized;
+      const oldName = prev && e.kind ? nameFor(e.kind, prev) : '';
+      const keepCategory = !!e.kind && e.category !== e.kind.cat;
+      if (!e.color || e.color === prev?.colour?.de) e.color = r.colour?.de ?? '';
+      const kind = r.kinds[0];
+      if (!e.name || e.name === oldName) e.name = nameFor(kind, r);
+      e.recognized = r;
+      e.kind = kind;
+      if (!keepCategory) e.category = kind.cat;
+      recognizedAny = true;
+    } catch (err) {
+      console.warn('[erkennung]', err);
+    } finally {
+      if (run === e.recogRun) {
+        e.rerecognizing = false;
+        if (alive && entries.includes(e)) drawEntry(e);
+      }
+    }
+  }
+
   function drawEntry(e: Entry) {
     const remove = h('button', {
       class: 'icon-btn', 'aria-label': 'Entfernen',
@@ -211,6 +247,7 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
               h('button', { class: e.useOriginal ? 'on' : '', onclick: () => { e.useOriginal = true; drawEntry(e); } }, 'Original'),
             )
           : e.wasSticker ? h('span', { class: 'note' }, 'Sticker übernommen') : null,
+        h('div', { class: 'img-tools' },
         e.original && e.image && e.box
           ? h('button', {
               class: 'btn btn-quiet btn-sm', 'data-tour': 'touch-up',
@@ -222,12 +259,23 @@ export function addItemsView(root: HTMLElement, _p?: Record<string, string>, _q?
               },
             }, svg(icons.edit), 'Nachbessern')
           : null,
+        rotateButtons(async (turns) => {
+          // A failed cut-out has no image: then only the original is shown and turned.
+          const r = await rotateItem({ image: e.image ?? e.original ?? e.file, original: e.image ? e.original : undefined, box: e.box }, turns);
+          if (e.image) Object.assign(e, r);
+          else e.original = r.image;
+          drawEntry(e);
+          if (e.recognized) void rerecognize(e);
+        }),
+        ),
       ),
       h(
         'div',
         { class: 'add-body' },
         e.error ? h('p', { class: 'error' }, e.error) : null,
-        e.recognized && e.kind
+        e.rerecognizing
+          ? h('div', { class: 'recognized' }, h('span', { class: 'muted' }, 'Erkenne nach dem Drehen neu …'))
+          : e.recognized && e.kind
           ? h('div', { class: 'recognized', 'data-tour': 'recognized' },
               h('span', { class: 'muted' }, 'Erkannt:'),
               e.recognized.kinds.map((k) =>
