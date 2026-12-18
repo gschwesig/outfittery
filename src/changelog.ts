@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.1',
+    date: '2026-12-18',
+    title: 'Outfit-Vorschauen bleiben aktuell',
+    changes: [
+      'Drehst du ein Teil oder besserst es nach, zeigen deine Outfits es jetzt sofort neu, auch in der Outfit-Liste und im Planer. Bisher blieb dort das alte Bild, bis du das Outfit noch einmal gespeichert hast.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-17',
     title: 'Teile drehen',

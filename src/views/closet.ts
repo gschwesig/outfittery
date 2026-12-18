@@ -4,6 +4,7 @@ import { imgSrc } from '../heal';
 import { sticker } from '../pickers';
 import { cutout, autoCropBox, loadBitmap, rotateItem } from '../images';
 import { editCutout } from '../cutout-editor';
+import { refreshOutfitsWith } from '../canvas/thumbnail';
 
 export const wishlistView = (root: HTMLElement, p: Record<string, string>, query: URLSearchParams) =>
   closetView(root, p, query, true);
@@ -268,28 +269,14 @@ async function openItem(item: Item, worn: number, lastWorn?: string) {
 async function saveCutout(item: Item, image: Blob, box: [number, number, number, number]) {
   const bmp = await loadBitmap(image);
   const aspect = ('naturalWidth' in bmp ? bmp.naturalWidth / bmp.naturalHeight : bmp.width / bmp.height) || 1;
-  await db.transaction('rw', [db.items, db.outfits], async () => {
-    await db.items.update(item.id!, { image, box });
-    const outfits = await db.outfits.where('itemIds').equals(item.id!).toArray();
-    for (const o of outfits) {
-      if (!o.canvas) continue;
-      const nodes = o.canvas.nodes.map((n) => (n.itemId === item.id ? { ...n, width: n.height * aspect } : n));
-      await db.outfits.update(o.id!, { canvas: { ...o.canvas, nodes } });
-    }
-  });
+  await db.items.update(item.id!, { image, box });
+  await refreshOutfitsWith(item.id!, (n) => ({ ...n, width: n.height * aspect }));
 }
 
 /** Save a turned item. Collages keep the piece's size and place; only its width and height swap. */
 async function saveRotation(item: Item, r: Pick<Item, 'image' | 'original' | 'box'>) {
-  await db.transaction('rw', [db.items, db.outfits], async () => {
-    await db.items.update(item.id!, r);
-    const outfits = await db.outfits.where('itemIds').equals(item.id!).toArray();
-    for (const o of outfits) {
-      if (!o.canvas) continue;
-      const nodes = o.canvas.nodes.map((n) => (n.itemId === item.id ? { ...n, width: n.height, height: n.width } : n));
-      await db.outfits.update(o.id!, { canvas: { ...o.canvas, nodes } });
-    }
-  });
+  await db.items.update(item.id!, r);
+  await refreshOutfitsWith(item.id!, (n) => ({ ...n, width: n.height, height: n.width }));
 }
 
 export function field(label: string, input: HTMLElement, wide = false) {

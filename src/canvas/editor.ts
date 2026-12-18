@@ -1,20 +1,15 @@
 import Konva from 'konva';
 import { db, CATEGORIES, type Item, type Outfit, type CanvasNode } from '../db';
-import { h, fill, svg, icons, blobUrl, toast, chips, parseTags, emptyState, isTouch } from '../ui';
+import { h, fill, svg, icons, toast, chips, parseTags, emptyState, isTouch } from '../ui';
 
 Konva.hitOnDragEnabled = true; // needed for two-finger gestures while dragging
 import { sticker, wishBadge } from '../pickers';
+import { PIECE_STYLE, loadImage } from './thumbnail';
 
 const W = 600;
 const H = 800;
 const SNAP = 6;
 const BACKGROUNDS = ['#FFFFFF', '#EEF0F2', '#F3E9E2', '#E4ECE4', '#E3E7F4', '#1C2333'];
-
-function loadImage(blob: Blob): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.src = blobUrl(blob);
-  return img.decode().then(() => img);
-}
 
 export async function canvasView(root: HTMLElement, params: Record<string, string>, query: URLSearchParams) {
   const editId = params.id ? Number(params.id) : undefined;
@@ -111,7 +106,7 @@ export async function canvasView(root: HTMLElement, params: Record<string, strin
       scaleY: attrs?.scaleY ?? 1,
       rotation: attrs?.rotation ?? 0,
       draggable: true,
-      shadowColor: '#1C2333', shadowBlur: 14, shadowOpacity: 0.14, shadowOffsetY: 6,
+      ...PIECE_STYLE,
     });
     node.setAttr('itemId', item.id);
     node.on('mousedown touchstart', () => select(node));
