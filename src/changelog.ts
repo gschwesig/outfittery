@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.2',
+    date: '2026-12-18',
+    title: 'Bilder aus Shops einfügen',
+    changes: [
+      'Ein im Onlineshop kopiertes Bild („Bild kopieren“) lässt sich jetzt in Schrank und Wunschliste einfügen. Bisher kam in Safari nur die Adresse des Bildes an, und in der Wunschliste landete sie fälschlich als Shop-Link.',
+    ],
+  },
+  {
     version: '1.8.1',
     date: '2026-12-18',
     title: 'Outfit-Vorschauen bleiben aktuell',
