@@ -2,7 +2,7 @@ import { db } from './db';
 import { h, svg, isIOS, isTouch } from './ui';
 import { runTour, type TourStep } from './tour';
 
-const KEY_SEEN = 'outfittery.onboarded';
+const KEY_SEEN = 'schraenk.onboarded';
 
 const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -21,7 +21,7 @@ function installStep(): TourStep {
       title: 'Auf den Home-Bildschirm legen',
       body: () => [
         h('p', null, 'Tippe in Safari auf das Teilen-Symbol ', shareIcon(), ' – je nach Ansicht unten in der Leiste oder im Menü „•••“. Dann wähle „Zum Home-Bildschirm“.'),
-        p('Ab dann startet Outfittery wie eine richtige App, im Vollbild und auch offline.'),
+        p('Ab dann startet schraenk wie eine richtige App, im Vollbild und auch offline.'),
         p('Die App auf dem Home-Bildschirm hat ihre eigenen Daten. Fang am besten gleich dort an.', 'muted'),
       ],
     };
@@ -31,21 +31,21 @@ function installStep(): TourStep {
       title: 'Ins Dock legen',
       body: () => [
         p('Wähle oben in der Menüleiste „Ablage“ und dann „Zum Dock hinzufügen“.'),
-        p('Ab dann startet Outfittery wie eine richtige App aus Dock und Launchpad, auch offline.'),
+        p('Ab dann startet schraenk wie eine richtige App aus Dock und Launchpad, auch offline.'),
         p('Die App im Dock hat ihre eigenen Daten. Fang am besten gleich dort an.', 'muted'),
       ],
     };
   }
   return {
     title: 'Als App installieren',
-    body: () => [p('Such im Menü deines Browsers nach „Installieren“ oder „App installieren“. Dann startet Outfittery in einem eigenen Fenster, auch offline.')],
+    body: () => [p('Such im Menü deines Browsers nach „Installieren“ oder „App installieren“. Dann startet schraenk in einem eigenen Fenster, auch offline.')],
   };
 }
 
 function steps(firstRun: boolean): TourStep[] {
   const list: TourStep[] = [
     {
-      title: 'Willkommen bei Outfittery',
+      title: 'Willkommen bei schraenk',
       body: () => [
         p('Dein Kleiderschrank, digital. Fotografiere deine Kleidung, stell Outfits zusammen und plane, was du wann trägst.', 'tour-lede'),
         p('Es gibt kein Konto und keine Cloud: Alles bleibt auf diesem Gerät. Ich zeig dir kurz, wo du was findest.'),

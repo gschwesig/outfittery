@@ -1,7 +1,7 @@
 // Offline cache. App shell: network first. Static assets: cache first.
 // The background-removal model gets its own cache so it survives app updates.
-const CACHE = 'outfittery-v2';
-const MODEL_CACHE = 'outfittery-model';
+const CACHE = 'schraenk-v1';
+const MODEL_CACHE = 'schraenk-model';
 const MODEL_HOST = 'staticimgly.com';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -9,7 +9,7 @@ self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
       // Only our own old caches: the recognition model sits in caches of its library (transformers-…) and must stay.
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('outfittery') && k !== CACHE && k !== MODEL_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('schraenk') && k !== CACHE && k !== MODEL_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   ),
 );

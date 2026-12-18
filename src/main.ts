@@ -65,7 +65,7 @@ app.append(
   h(
     'nav',
     { class: 'sidebar', 'aria-label': 'Hauptnavigation' },
-    h('a', { href: '#/schrank', class: 'brand' }, 'Outfittery'),
+    h('a', { href: '#/schrank', class: 'brand' }, 'schraenk'),
     h('div', { class: 'nav-list' }, nav.map(link)),
     h('div', { class: 'nav-foot' }, link({ id: 'einstellungen', label: 'Einstellungen', icon: icons.settings })),
   ),
@@ -133,7 +133,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then(async () => {
       // Files loaded before the worker took over are not cached yet: add them now, so the app opens offline.
-      const cache = await caches.open('outfittery-v2');
+      const cache = await caches.open('schraenk-v1');
       const urls = [new URL('./', location.href).href, ...performance.getEntriesByType('resource').map((e) => e.name)]
         .filter((u) => u.startsWith(location.origin));
       await Promise.all(urls.map((u) => cache.match(u, { ignoreVary: true }).then((hit) => (hit ? undefined : cache.add(u).catch(() => undefined)))));

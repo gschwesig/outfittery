@@ -100,7 +100,7 @@ export async function settingsView(root: HTMLElement) {
       ),
     ),
     h('section', { class: 'panel settings-panel', 'data-tour': 'about' },
-      h('h2', null, 'Über Outfittery'),
+      h('h2', null, 'Über schraenk'),
       h('p', null, `Version ${APP_VERSION}${RELEASES[0] ? ` vom ${fmtDate(RELEASES[0].date, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: () => showChangelog() }, 'Neuigkeiten'),

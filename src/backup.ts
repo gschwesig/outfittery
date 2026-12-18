@@ -25,7 +25,7 @@ export async function exportBackup(): Promise<Blob> {
     return v;
   };
   for (const t of TABLES) data[t] = (await walk(await db.table(t).toArray())) as unknown[];
-  files['daten.json'] = strToU8(JSON.stringify({ app: 'outfittery', version: 1, exportedAt: new Date().toISOString(), data }));
+  files['daten.json'] = strToU8(JSON.stringify({ app: 'schraenk', version: 1, exportedAt: new Date().toISOString(), data }));
   const bytes = await new Promise<Uint8Array>((res, rej) => zip(files, (err, out) => (err ? rej(err) : res(out))));
   return new Blob([bytes as BlobPart], { type: 'application/zip' });
 }
@@ -46,11 +46,12 @@ export async function readBackup(file: Blob): Promise<BackupData> {
   try {
     files = await new Promise((res, rej) => unzip(bytes, (err, out) => (err ? rej(err) : res(out))));
   } catch {
-    throw new Error('Diese Datei ist kein Outfittery-Backup. Wähle die ZIP-Datei, nicht den entpackten Ordner.');
+    throw new Error('Diese Datei ist kein schraenk-Backup. Wähle die ZIP-Datei, nicht den entpackten Ordner.');
   }
-  if (!files['daten.json']) throw new Error('Diese Datei ist kein Outfittery-Backup.');
+  if (!files['daten.json']) throw new Error('Diese Datei ist kein schraenk-Backup.');
   const parsed = JSON.parse(strFromU8(files['daten.json']));
-  if (parsed.app !== 'outfittery') throw new Error('Diese Datei ist kein Outfittery-Backup.');
+  // Backups from before the rename still say 'outfittery'.
+  if (parsed.app !== 'schraenk' && parsed.app !== 'outfittery') throw new Error('Diese Datei ist kein schraenk-Backup.');
   const revive = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(revive);
     if (v && typeof v === 'object') {
@@ -157,8 +158,8 @@ export function download(blob: Blob, name: string) {
 }
 
 // ---------- Backup reminder bookkeeping (localStorage: lives and dies with the app's data) ----------
-const KEY_BACKUP = 'outfittery.lastBackup';
-const KEY_SNOOZE = 'outfittery.backupSnooze';
+const KEY_BACKUP = 'schraenk.lastBackup';
+const KEY_SNOOZE = 'schraenk.backupSnooze';
 const DAY = 86_400_000;
 
 const num = (k: string) => { const v = Number(localStorage.getItem(k)); return v > 0 ? v : null; };
@@ -188,13 +189,13 @@ export function backupDue(): { due: false } | { due: true; days: number | null }
 
 /** Mac: one click downloads. iPhone: build first, then share to Files (Safari only allows sharing right after a tap). */
 export function backupButton(onDone?: () => void) {
-  const name = `outfittery-backup-${today()}.zip`;
+  const name = `schraenk-backup-${today()}.zip`;
   const canShareFiles = isTouch() && !!navigator.canShare?.({ files: [new File([''], 'x.zip', { type: 'application/zip' })] });
   let ready: File | null = null;
   const b = h('button', { class: 'btn btn-primary', onclick: async () => {
     if (ready) {
       try {
-        await navigator.share({ files: [ready], title: 'Outfittery-Backup' });
+        await navigator.share({ files: [ready], title: 'schraenk-Backup' });
         markBackedUp();
         toast('Backup gesichert');
         onDone?.();

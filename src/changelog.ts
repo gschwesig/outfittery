@@ -30,6 +30,16 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-18',
+    title: 'Aus Outfittery wird schraenk',
+    announce: true,
+    changes: [
+      'Die App heißt jetzt schraenk und wohnt unter schraenk.com. Deine Daten bleiben weiter nur auf deinem Gerät.',
+      { text: 'Hast du noch ein Backup aus der Outfittery-Zeit? Das kannst du hier ganz normal einspielen.', route: '#/einstellungen', target: '[data-tour="backup-actions"]' },
+    ],
+  },
+  {
     version: '1.8.2',
     date: '2026-12-18',
     title: 'Bilder aus Shops einfügen',
@@ -111,7 +121,7 @@ export const RELEASES: Release[] = [
     title: 'Einführung und Neuigkeiten',
     announce: true,
     changes: [
-      { text: 'Beim ersten Start erklärt eine kurze Einführung, wie Outfittery funktioniert. Du findest sie jederzeit hier in den Einstellungen.', ...INTRO },
+      { text: 'Beim ersten Start erklärt eine kurze Einführung, wie schraenk funktioniert. Du findest sie jederzeit hier in den Einstellungen.', ...INTRO },
       'Nach größeren Updates zeigt dir die App einmal, was neu ist.',
       { text: 'Hier siehst du die Versionsnummer und unter „Neuigkeiten“ alle bisherigen Änderungen.', ...ABOUT },
     ],

@@ -99,7 +99,7 @@ export interface Setting {
   value: unknown;
 }
 
-class OutfitteryDB extends Dexie {
+class SchraenkDB extends Dexie {
   items!: Table<Item, number>;
   outfits!: Table<Outfit, number>;
   plans!: Table<Plan, string>;
@@ -107,7 +107,7 @@ class OutfitteryDB extends Dexie {
   settings!: Table<Setting, string>;
 
   constructor() {
-    super('outfittery');
+    super('schraenk');
     this.version(1).stores({
       items: '++id, category, createdAt',
       outfits: '++id, type, createdAt, *itemIds',
@@ -146,15 +146,15 @@ export function legacyUid(table: 'items' | 'outfits' | 'trips', r: any): string 
 const newUid = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-export const db = new OutfitteryDB();
+export const db = new SchraenkDB();
 
 for (const table of [db.items, db.outfits, db.trips] as Table<any, any>[]) {
   table.hook('creating', (_key, obj) => { if (!obj.uid) obj.uid = newUid(); });
 }
 
 // Remember when the user's data last changed, for the backup reminder.
-export const KEY_CHANGE = 'outfittery.lastChange';
-export const KEY_FIRST = 'outfittery.firstChange';
+export const KEY_CHANGE = 'schraenk.lastChange';
+export const KEY_FIRST = 'schraenk.firstChange';
 function markChanged() {
   const now = String(Date.now());
   localStorage.setItem(KEY_CHANGE, now);

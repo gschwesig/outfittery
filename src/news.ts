@@ -4,7 +4,7 @@ import { runTour, type TourStep } from './tour';
 
 export const APP_VERSION = __APP_VERSION__;
 
-const KEY_SEEN = 'outfittery.seenVersion';
+const KEY_SEEN = 'schraenk.seenVersion';
 /** The last version before versioning started: whoever used the app before has seen this one. */
 const BEFORE_VERSIONING = '1.2.0';
 

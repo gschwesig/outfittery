@@ -1,4 +1,4 @@
-# Outfittery
+# schraenk
 
 Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten bleiben lokal in deinem Browser.
 
