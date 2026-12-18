@@ -124,16 +124,19 @@ render()
   // New users get the introduction; everyone else sees what's new after a bigger update.
   .then((introduced) => (introduced ? markVersionSeen() : maybeShowNews()));
 
+// The start page sends people who already use the app straight here.
+try { localStorage.setItem('schraenk-used', '1'); } catch { /* private mode: they see the start page again */ }
+
 // Ask the browser to keep our data even under storage pressure.
 navigator.storage?.persist?.();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker
-    .register('./sw.js')
+    .register('../sw.js', { scope: '../' })
     .then(() => navigator.serviceWorker.ready)
     .then(async () => {
       // Files loaded before the worker took over are not cached yet: add them now, so the app opens offline.
-      const cache = await caches.open('schraenk-v1');
+      const cache = await caches.open('schraenk-v2');
       const urls = [new URL('./', location.href).href, ...performance.getEntriesByType('resource').map((e) => e.name)]
         .filter((u) => u.startsWith(location.origin));
       await Promise.all(urls.map((u) => cache.match(u, { ignoreVary: true }).then((hit) => (hit ? undefined : cache.add(u).catch(() => undefined)))));

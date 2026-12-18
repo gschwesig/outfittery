@@ -21,5 +21,10 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [checkChangelog(), thirdPartyLicenses()],
   optimizeDeps: { exclude: ['@imgly/background-removal', 'onnxruntime-web'] },
-  build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 2000,
+    // Start page at /, the app itself at /app/.
+    rollupOptions: { input: { start: 'index.html', app: 'app/index.html' } },
+  },
 });

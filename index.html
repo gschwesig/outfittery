@@ -3,18 +3,168 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#E8EBEE" />
-    <meta name="mobile-web-app-capable" content="yes" />
+    <script>
+      // The app lives in app/. Send everyone there who comes for the app, not for this page:
+      // the home-screen icon (also old icons that still point here), people who already use it in this browser,
+      // and old links into the app (#/…). ?info always shows this page (Settings → Über schraenk links here).
+      (function () {
+        if (/[?&]info\b/.test(location.search)) return;
+        var go = function () { location.replace('app/' + location.hash); };
+        var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        if (standalone || location.hash.indexOf('#/') === 0) return go();
+        try { if (localStorage.getItem('schraenk-used')) return go(); } catch (e) {}
+        // Users from before this page have data but not the flag yet.
+        if (window.indexedDB && indexedDB.databases) {
+          var root = document.documentElement;
+          var show = function () { root.classList.remove('checking'); };
+          root.classList.add('checking');
+          indexedDB.databases().then(function (dbs) {
+            if (dbs.some(function (d) { return d.name === 'schraenk'; })) go(); else show();
+          }, show);
+          setTimeout(show, 1000);
+        }
+      })();
+    </script>
+    <style>html.checking body { visibility: hidden; }</style>
+    <meta name="theme-color" content="#2e3fd1" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="schraenk" />
+    <meta name="description" content="Fotografier deine Kleidung, stell Outfits zusammen, plane deine Woche und pack für die Reise. Kostenlos, ohne Konto, alles bleibt auf deinem Gerät." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://schraenk.com/" />
+    <meta property="og:title" content="schraenk – dein Kleiderschrank, immer dabei" />
+    <meta property="og:description" content="Kleidung fotografieren, Outfits zusammenstellen, Woche planen, Koffer packen. Kostenlos, ohne Konto, alles bleibt auf deinem Gerät." />
+    <meta property="og:image" content="https://schraenk.com/start/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="de_DE" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-512.png" />
-    <title>schraenk</title>
+    <title>schraenk – dein Kleiderschrank, immer dabei</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <aside class="inapp" id="inapp" hidden>
+      <p><strong>Du bist im <span data-app>App</span>-Browser.</strong> Öffne schraenk in Safari oder Chrome: Nur dort bleibt dein Schrank sicher gespeichert, und nur dort kannst du ihn auf den Homebildschirm legen.</p>
+      <button class="btn btn-light" data-copy>Link kopieren</button>
+    </aside>
+
+    <header class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <a class="brand" href="./?info"><img src="./icons/icon-192.png" alt="" width="40" height="40" />schraenk</a>
+          <h1>Dein Kleiderschrank.<br />Immer dabei.</h1>
+          <p class="lede">Fotografier deine Kleidung, stell Outfits zusammen, plane deine Woche und pack für die Reise. Kostenlos, ohne Konto, und alles bleibt auf deinem Gerät.</p>
+          <div class="cta">
+            <button class="btn btn-light" data-install>Auf den Homebildschirm</button>
+            <a class="btn btn-ghost" href="./app/" data-open>Im Browser öffnen</a>
+          </div>
+          <p class="fine">Für iPhone und Mac gemacht, läuft in jedem aktuellen Browser. Kein App Store nötig.</p>
+        </div>
+        <div class="phone">
+          <video src="./start/reel.mp4" poster="./start/reel-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Kurzes Video: schraenk in Aktion"></video>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="features wrap" aria-label="Was schraenk kann">
+        <article class="feature">
+          <img src="./start/freistellen.jpg" alt="Eine Jeans, automatisch freigestellt und als Jeans erkannt" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Foto rein, Hintergrund weg.</h2>
+            <p>Fotografier ein Teil oder zieh Bilder aus deiner Fotomediathek hinein. schraenk schneidet es automatisch aus und schlägt vor, was es ist und welche Farbe es hat. Wo es nicht ganz passt, bessert du von Hand nach.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <img src="./start/outfits.jpg" alt="Outfit-Collage mit Pullover, Jeans und Sneakern" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Outfits zusammenstellen.</h2>
+            <p>Leg deine Teile als Collage zusammen: verschieben, größer machen, drehen. Oder lad ein Foto von dir im Outfit hoch und verknüpf, was du anhast.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <img src="./start/dress-me.jpg" alt="Dress Me: Reihen mit Oberteilen, Hosen und Schuhen" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Keine Idee? Einfach mischen.</h2>
+            <p>Dress Me würfelt Oberteil, Hose und Schuhe aus deinem Schrank neu zusammen. Was dir gefällt, pinnst du fest und mischst nur den Rest.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <img src="./start/planer.jpg" alt="Wochenplaner mit einem Outfit pro Tag" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Die Woche planen.</h2>
+            <p>Ein Outfit pro Tag, auf Wunsch mit Wettervorhersage. Abends hakst du ab, was du wirklich getragen hast.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <img src="./start/packliste.jpg" alt="Packliste für eine Reise, teilweise abgehakt" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Die Packliste macht sich selbst.</h2>
+            <p>Plan für jeden Reisetag ein Outfit, schraenk macht daraus die Packliste. Beim Packen hakst du ab, bis der Koffer voll ist.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <img src="./start/statistik.jpg" alt="Statistik: Nutzungsgrad, Schrankwert, getragene Outfits" loading="lazy" width="652" height="1400" />
+          <div>
+            <h2>Was trägst du wirklich?</h2>
+            <p>Wie viel von deinem Schrank du nutzt, was ein Teil pro Tragen kostet und was schon lange im Schrank hängt. Dazu eine Wunschliste für das, was noch fehlt.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="trust" aria-labelledby="trust-title">
+        <div class="wrap">
+          <h2 id="trust-title">Deine Sachen bleiben bei dir.</h2>
+          <div class="trust-grid">
+            <div>
+              <h3>Kein Konto, keine Cloud</h3>
+              <p>Dein Schrank liegt im Speicher deines Browsers, auf deinem Gerät. Es gibt keinen Server, auf dem deine Fotos landen.</p>
+            </div>
+            <div>
+              <h3>Die KI läuft auf deinem Gerät</h3>
+              <p>Freistellen und Erkennen erledigen KI-Modelle direkt im Browser. Sie werden beim ersten Mal einmalig geladen, rund 150&nbsp;MB, am besten im WLAN. Danach geht es auch offline.</p>
+            </div>
+            <div>
+              <h3>Backup als Datei</h3>
+              <p>Sichere deinen Schrank als ZIP, zum Beispiel in iCloud Drive. So nimmst du ihn auch vom iPhone auf den Mac mit.</p>
+            </div>
+            <div>
+              <h3>Kostenlos und offen</h3>
+              <p>Keine Werbung, kein Tracking. Der <a href="https://github.com/gschwesig/schraenk" target="_blank" rel="noopener">Quellcode</a> ist offen, unter der GNU AGPL&nbsp;3.0.</p>
+            </div>
+          </div>
+          <p class="fine">Nur wenn du für das Wetter einen Ort einträgst, fragt schraenk bei Open-Meteo die Vorhersage für diesen Ort ab.</p>
+        </div>
+      </section>
+
+      <section class="final wrap">
+        <h2>Probier es aus.</h2>
+        <p class="tip"><strong>Tipp fürs iPhone:</strong> Leg schraenk auf den Homebildschirm, bevor du loslegst. Safari und die Homebildschirm-App speichern getrennt, was du in Safari anlegst, siehst du in der App sonst nicht.</p>
+        <div class="cta">
+          <button class="btn btn-primary" data-install>Auf den Homebildschirm</button>
+          <a class="btn btn-quiet" href="./app/" data-open>Im Browser öffnen</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <span>schraenk</span>
+      <a href="https://github.com/gschwesig/schraenk" target="_blank" rel="noopener">Quellcode</a>
+      <a href="https://github.com/gschwesig/schraenk/blob/main/LICENSE" target="_blank" rel="noopener">Lizenz (AGPL-3.0)</a>
+      <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener">Lizenzen von Drittsoftware</a>
+    </footer>
+
+    <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+      <form method="dialog">
+        <h2 id="sheet-title"></h2>
+        <div class="sheet-body"></div>
+        <div class="sheet-actions"><button class="btn btn-primary" value="close">Verstanden</button></div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/landing/landing.ts"></script>
   </body>
 </html>

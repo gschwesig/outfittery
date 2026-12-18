@@ -1,10 +1,15 @@
-// Offline cache. App shell: network first. Static assets: cache first.
+// Offline cache. Pages (start page and app): network first. Static assets: cache first.
 // The background-removal model gets its own cache so it survives app updates.
-const CACHE = 'schraenk-v1';
+// v2: the app moved from / to /app/; v1 kept the app page under /.
+const CACHE = 'schraenk-v2';
 const MODEL_CACHE = 'schraenk-model';
 const MODEL_HOST = 'staticimgly.com';
+const PAGES = ['./', './app/'].map((p) => new URL(p, self.location.href).href);
 
-self.addEventListener('install', () => self.skipWaiting());
+// Keep both pages ready, so old home-screen icons (they open /) and new ones (/app/) both start offline.
+self.addEventListener('install', (e) =>
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PAGES)).catch(() => undefined).then(() => self.skipWaiting())),
+);
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
@@ -14,6 +19,12 @@ self.addEventListener('activate', (e) =>
   ),
 );
 
+/** Cache key of a page: its path without query, hash or index.html. */
+const pageKey = (url) => {
+  const u = new URL(url);
+  return u.origin + u.pathname.replace(/index\.html$/, '');
+};
+
 const opts = { ignoreVary: true };
 
 self.addEventListener('fetch', (e) => {
@@ -22,16 +33,24 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const isModel = url.hostname.endsWith(MODEL_HOST);
   if (url.origin !== self.location.origin && !isModel) return;
+  // Videos are fetched in byte ranges, which a cached whole response would break (Safari won't play them).
+  if (url.pathname.endsWith('.mp4')) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(new URL('./', self.location.href).href, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(pageKey(req.url), copy));
+          }
           return res;
         })
-        .catch(() => caches.match(new URL('./', self.location.href).href, opts).then((r) => r || Response.error())),
+        .catch(() => {
+          const key = pageKey(req.url);
+          const fallback = key.startsWith(PAGES[1]) ? PAGES[1] : PAGES[0];
+          return caches.match(key, opts).then((r) => r || caches.match(fallback, opts)).then((r) => r || Response.error());
+        }),
     );
     return;
   }

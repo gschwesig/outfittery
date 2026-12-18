@@ -2,6 +2,12 @@
 
 Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten bleiben lokal in deinem Browser.
 
+## Startseite und App
+- `schraenk.com/` ist die Startseite (`index.html`, `src/landing/`): was die App kann, mit Reel und Bildern aus `public/start/`, und Knöpfe zum Öffnen oder Installieren. In Safari, wo sich das Installieren nicht auslösen lässt, zeigen die Knöpfe eine kurze Anleitung. Im eingebauten Browser von Instagram, TikTok und Co. bittet die Seite darum, den Link in Safari oder Chrome zu öffnen.
+- `schraenk.com/app/` ist die App (`app/index.html`, `src/main.ts`). Das Homebildschirm-Icon startet direkt hier.
+- Die Startseite leitet sofort in die App weiter, wenn sie vom Homebildschirm gestartet wurde (auch alte Icons, die noch auf `/` zeigen), wenn dieser Browser die App schon benutzt hat oder wenn der Link in die App zeigt (`/#/…`). Mit `/?info` erscheint sie immer, so verlinkt sie *Einstellungen → Über schraenk*.
+- Die Daten gehören zur Domain, nicht zum Pfad: Der Umzug nach `/app/` hat nichts verschoben.
+
 ## Funktionen
 - **Einführung:** Beim ersten Start einer leeren App führt eine Tour durch die App: Sie hebt die echten Knöpfe und Menüpunkte hervor und erklärt sie direkt daneben (Schrank, Outfits, Dress Me, Planer, Reisen, Statistik, Installation als App, Backup). Über *Einstellungen → Einführung ansehen* lässt sie sich jederzeit wieder öffnen.
 - **Neuigkeiten:** Nach einem größeren Update zeigt die App einmal, was neu ist, und führt dabei zu der Stelle, an der das Neue zu finden ist. Alle Änderungen stehen unter *Einstellungen → Neuigkeiten*, dort auch die Versionsnummer.
@@ -16,7 +22,7 @@ Dein digitaler Kleiderschrank als Web-App für den Mac. Alle Fotos und Daten ble
 ## Entwickeln
 ```sh
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # Startseite http://localhost:5173, App http://localhost:5173/app/
 npm run build     # statischer Build in dist/
 npm run preview   # Build lokal ansehen
 ```
@@ -37,7 +43,7 @@ Neue Version veröffentlichen:
 
 ## Aufs iPhone holen
 1. Die App unter einer HTTPS-Adresse bereitstellen (z. B. GitHub Pages). Eine `localhost`-Adresse vom Mac erreicht das iPhone nicht.
-2. Die Adresse in Safari auf dem iPhone öffnen, dann **Teilen → Zum Home-Bildschirm**.
+2. Die Adresse in Safari auf dem iPhone öffnen und auf der Startseite „Auf den Homebildschirm“ tippen (oder direkt **Teilen → Zum Home-Bildschirm**). Das Icon startet die App unter `/app/`.
 3. Unter *Schrank → Teile hinzufügen* öffnet „Foto aufnehmen“ direkt die Kamera. Auf dem iPhone nutzt die App ein kleineres Freistell-Modell, damit Safari nicht der Speicher ausgeht.
 4. Backup: *Einstellungen → Backup erstellen → In Dateien sichern*, am besten nach iCloud Drive.
 

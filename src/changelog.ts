@@ -30,6 +30,15 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-18',
+    title: 'Eine Startseite für schraenk',
+    announce: true,
+    changes: [
+      { text: 'schraenk.com hat jetzt eine Startseite, die zeigt, was die App kann. Schick den Link gern weiter. Du selbst landest wie gewohnt direkt in deinem Schrank, die Startseite findest du unter „Über schraenk“.', route: '#/einstellungen', target: '[data-tour="about"] a[href="../?info"]' },
+    ],
+  },
+  {
     version: '1.9.2',
     date: '2026-12-18',
     title: 'schraenk ist Open Source',
