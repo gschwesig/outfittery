@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.2',
+    date: '2026-12-18',
+    title: 'schraenk ist Open Source',
+    changes: [
+      { text: 'schraenk ist jetzt freie Software unter der GNU AGPL 3.0. Unter „Über schraenk“ findest du den Quellcode und die Lizenzen der Bibliotheken und Modelle, die die App nutzt.', ...ABOUT },
+    ],
+  },
+  {
     version: '1.9.1',
     date: '2026-12-18',
     title: 'Neues App-Icon',

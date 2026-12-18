@@ -49,3 +49,8 @@ Die Daten auf iPhone und Mac sind getrennt. Ein Backup lässt sich aber auf dem 
 3. Die App startet danach aus Dock und Launchpad und funktioniert auch offline. Das Freistell-Modell wird beim ersten Freistellen einmalig geladen.
 
 Wichtig: Die Daten gehören zur Adresse, unter der die App läuft. Wechselst du die Adresse (z. B. von localhost zu GitHub Pages), nimm sie per Backup mit.
+
+## Lizenz
+schraenk ist freie Software unter der [GNU Affero General Public License 3.0](LICENSE) (`AGPL-3.0-or-later`). Die Freistellung nutzt [@imgly/background-removal](https://github.com/imgly/background-removal-js), das selbst unter der AGPL steht.
+
+Beim Build entsteht `dist/THIRD_PARTY_LICENSES.txt` mit Namen, Version und Lizenztext jedes Pakets, das im Bundle landet, und den Modellen, die die App zur Laufzeit lädt. Die App verlinkt die Datei unter *Einstellungen → Über schraenk*. Kommt ein neues Modell dazu, gehört es in `MODELS` in `scripts/third-party-licenses.ts`.
