@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.1',
+    date: '2026-12-18',
+    title: 'Neues App-Icon',
+    changes: [
+      'Das App-Icon zeigt jetzt ein S, das in einen Kleiderbügel übergeht. Auf dem Homescreen erscheint es, wenn du die App entfernst und neu hinzufügst.',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-18',
     title: 'Aus Outfittery wird schraenk',
