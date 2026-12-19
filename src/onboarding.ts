@@ -1,11 +1,9 @@
 import { db } from './db';
-import { h, svg, isIOS, isTouch } from './ui';
+import { h, svg, isIOS, isTouch, isStandalone } from './ui';
 import { runTour, type TourStep } from './tour';
 
 const KEY_SEEN = 'schraenk.onboarded';
 
-const isStandalone = () =>
-  matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const isSafari = () => /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
 
 /** "Tippe" on phones, "Klicke" with a mouse. */

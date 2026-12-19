@@ -91,6 +91,11 @@ document.addEventListener('click', (e) => {
   if (copy) copyLink(copy);
 });
 
+// Came here from the app (logo or Settings): the open buttons lead back to their closet.
+let used = false;
+try { used = !!localStorage.getItem('schraenk-used'); } catch { /* private mode */ }
+if (used) for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-open]')) a.textContent = 'Zu deinem Schrank';
+
 if (inApp) {
   const banner = document.getElementById('inapp')!;
   banner.querySelector('[data-app]')!.textContent = inApp;

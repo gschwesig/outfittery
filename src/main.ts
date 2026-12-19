@@ -2,7 +2,7 @@ import '@fontsource/pt-serif/latin-400.css';
 import '@fontsource/pt-serif/latin-700.css';
 import '@fontsource/pt-serif/latin-400-italic.css';
 import './styles.css';
-import { h, svg, icons } from './ui';
+import { h, svg, icons, isStandalone } from './ui';
 import { closetView, wishlistView } from './views/closet';
 import { addItemsView, addWishesView } from './views/add-items';
 import { outfitsView } from './views/outfits';
@@ -65,7 +65,10 @@ app.append(
   h(
     'nav',
     { class: 'sidebar', 'aria-label': 'Hauptnavigation' },
-    h('a', { href: '#/schrank', class: 'brand' }, 'schraenk'),
+    // In a browser tab the logo leads back to the start page; the installed app has no use for it.
+    isStandalone()
+      ? h('a', { href: '#/schrank', class: 'brand' }, 'schraenk')
+      : h('a', { href: '../?info', class: 'brand', title: 'Zur Startseite' }, 'schraenk'),
     h('div', { class: 'nav-list' }, nav.map(link)),
     h('div', { class: 'nav-foot' }, link({ id: 'einstellungen', label: 'Einstellungen', icon: icons.settings })),
   ),

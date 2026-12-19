@@ -30,6 +30,14 @@ const ABOUT = { route: '#/einstellungen', target: '[data-tour="about"]' };
 
 export const RELEASES: Release[] = [
   {
+    version: '1.10.1',
+    date: '2026-12-19',
+    title: 'Zurück zur Startseite',
+    changes: [
+      'Im Browser führt ein Klick auf „schraenk“ oben links zur Startseite. Auf dem Handy erreichst du sie über Einstellungen → Über schraenk → Startseite. Von dort bringt dich „Zu deinem Schrank“ zurück.',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-18',
     title: 'Eine Startseite für schraenk',

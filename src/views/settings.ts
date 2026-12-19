@@ -114,7 +114,7 @@ export async function settingsView(root: HTMLElement) {
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: () => showChangelog() }, 'Neuigkeiten'),
         h('button', { class: 'btn', 'data-tour': 'intro', onclick: () => showOnboarding() }, 'Einführung ansehen'),
-        h('a', { class: 'btn', href: '../?info', target: '_blank', rel: 'noopener' }, 'Startseite'),
+        h('a', { class: 'btn', href: '../?info' }, 'Startseite'),
       ),
     ),
     h('section', { class: 'panel settings-panel' },

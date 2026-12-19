@@ -179,6 +179,10 @@ export function emptyState(title: string, text: string, action?: HTMLElement) {
   return h('div', { class: 'empty' }, h('h3', null, title), h('p', null, text), action ?? null);
 }
 
+/** Started as an installed app (home screen, Dock), not in a browser tab. */
+export const isStandalone = () =>
+  matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 export const icons = {
   closet: '<path d="M12 4a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V8"/><path d="M12 8 3.5 14.2A1 1 0 0 0 4.1 16H19.9a1 1 0 0 0 .6-1.8z"/>',
   outfits: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M8 12h8M10 16h4"/>',
